@@ -2,14 +2,16 @@ import { app } from "./app.js";
 import { configureFileDatabase } from "./infrastructure/fileDatabase.js";
 
 const production = process.env.NODE_ENV === "production";
+const temporaryPreview = process.env.TEMPORARY_PREVIEW === "true";
 if (process.env.DATA_SOURCE === "file" && !process.env.DATABASE_FILE)
   throw new Error("DATA_SOURCE=file exige DATABASE_FILE.");
-if (production && !process.env.DATABASE_FILE) throw new Error("Produção exige DATABASE_FILE em disco persistente.");
+if (production && !process.env.DATABASE_FILE && !temporaryPreview) throw new Error("Produção exige DATABASE_FILE ou TEMPORARY_PREVIEW=true para a prévia descartável.");
 if (production && (!process.env.PUBLIC_APP_ORIGIN || !process.env.ALLOWED_ORIGINS))
   throw new Error("Configure PUBLIC_APP_ORIGIN e ALLOWED_ORIGINS antes de publicar.");
-if (process.env.DATA_SOURCE && !["file", "mock"].includes(process.env.DATA_SOURCE))
+if (process.env.DATA_SOURCE && !["file", "mock", "memory"].includes(process.env.DATA_SOURCE))
   throw new Error("Fonte de dados ainda não implementada. Esta beta suporta file e mock local.");
 if (production && process.env.DATA_SOURCE === "mock") throw new Error("Modo mock não pode ser publicado.");
+if (temporaryPreview) console.info("Prévia temporária: dados apagados ao reiniciar o servidor.");
 
 const port = Number(process.env.PORT ?? 3001);
 if (!Number.isInteger(port) || port <= 0 || port > 65535) throw new Error("PORT inválida.");
