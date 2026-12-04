@@ -7,6 +7,7 @@ import { errorHandler } from "./http/errorHandler.js";
 import { allowedOrigins, csrfOriginProtection, requestAuditLogger } from "./http/security.js";
 import { api } from "./http/routes.js";
 import { AppError } from "./core/appError.js";
+import { persistentDatabaseMiddleware } from "./infrastructure/fileDatabase.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -27,6 +28,8 @@ app.use(cors({
 }));
 app.use(cookieParser());
 app.use(express.json({ limit: "32kb" }));
+app.use("/api", persistentDatabaseMiddleware);
+app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.use(requestAuditLogger);
 app.use(csrfOriginProtection);
 app.use("/avatars", express.static(avatarStorageRoot, { fallthrough: false, immutable: true, maxAge: "1y", index: false, dotfiles: "deny" }));

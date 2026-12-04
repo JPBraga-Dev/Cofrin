@@ -4,7 +4,7 @@ Gestão financeira pessoal e compartilhada com contas, lançamentos, orçamento 
 
 ## Estado do projeto
 
-O produto roda de ponta a ponta com React e uma API Express. A persistência ativa é intencionalmente em memória: reiniciar o backend restaura os dados de demonstração. O contrato PostgreSQL está em `supabase/schema.sql`, mas os adapters ainda não foram implementados; portanto `DATA_SOURCE=supabase` não deve ser usado.
+O produto roda com React e uma API Express. A beta inicia sem usuários ou valores de demonstração. Cada cadastro recebe uma conta própria com saldo zero. Com `DATABASE_FILE` configurado, os dados e as sessões são persistidos em arquivo com gravação atômica e isolamento por requisição. Esta modalidade exige uma única instância e um disco persistente no Render. O contrato PostgreSQL está em `supabase/schema.sql`, mas o adapter relacional e RabbitMQ ainda são etapas do desenho futuro; não habilite `DATA_SOURCE=supabase` ou `postgres`.
 
 ## Stack e arquitetura
 
@@ -22,28 +22,24 @@ No servidor, `backend/src/http` reúne rotas, controllers e proteções HTTP; `b
 
 ## Executar localmente
 
-Requisitos: Node.js 20+ e npm 10+.
+Requisitos: Node.js 22+ e npm 10+.
 
 ```powershell
-cd C:\Users\jpbra\Documents\GitHub\Cofrin
+cd C:\Users\BragaBook\Documents\GitHub\Cofrin
 npm install
+Copy-Item backend\.env.example backend\.env
 npm run dev
 ```
 
 Abra [http://localhost:5173](http://localhost:5173). A API responde em [http://localhost:3001/api/health](http://localhost:3001/api/health).
 
-Em desenvolvimento, a tela de login informa a conta de demonstração:
-
-```text
-joao@cofrin.app
-CofrinDemo2026!
-```
+Crie sua conta em `/register`. Não existe acesso de demonstração habilitado por padrão. Os testes usam fixtures isoladas; para demonstração local explícita, use `SEED_DEMO_DATA=true` sem `DATABASE_FILE`, fora de produção. Não reutilize fixtures em uma base de teste do grupo.
 
 Se uma porta estiver ocupada, encerre o processo anterior antes de iniciar outra instância. Não abra uma segunda cópia do backend na porta 3001.
 
 ## Variáveis de ambiente
 
-Copie os exemplos somente quando precisar alterar os padrões:
+Os scripts do backend carregam `backend/.env` quando ele existe. Para configurar o ambiente local:
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
@@ -57,12 +53,20 @@ Backend:
 - `PUBLIC_APP_ORIGIN`: origem usada em links de recuperação.
 - `PUBLIC_API_ORIGIN`: origem usada nas URLs de avatar e capa.
 - `PASSWORD_RESET_WEBHOOK_URL`: endpoint obrigatório para entrega de recuperação em produção.
-- `DATA_SOURCE`: mantenha `mock` até existirem adapters persistentes.
+- `DATA_SOURCE`: `file` para persistência; `mock` somente em execução local descartável.
+- `DATABASE_FILE`: caminho do arquivo persistente, obrigatório em produção.
+- `MEDIA_STORAGE_PATH`: diretório persistente de avatar e capa.
+- `SEED_DEMO_DATA`: padrão `false`; `true` é recusado em produção.
 - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: reservadas ao backend; nunca use a service role no Vite.
 
 Frontend:
 
-- `VITE_API_URL`: padrão `http://localhost:3001/api`.
+- `VITE_API_URL`: padrão `/api`; o Vite encaminha ao backend local e a Vercel usa o proxy configurado.
+- `COFRIN_API_ORIGIN`: origem HTTPS real do backend no Render, configurada na Vercel para gerar os rewrites em `frontend/vercel.ts`.
+
+## Publicar a beta
+
+Siga `docs/deployment.md`. O repositório contém o Blueprint `render.yaml` e a configuração Vercel para o diretório raiz `frontend`. Os arquivos de configuração não significam que uma publicação já foi executada; confirme os URLs reais e o fluxo de cadastro antes de compartilhar.
 
 ## Rotas
 

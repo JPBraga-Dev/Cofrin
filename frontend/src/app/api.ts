@@ -31,7 +31,7 @@ import type {
   AuthSession,
 } from "./types";
 
-const baseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:3001/api";
+const baseUrl = import.meta.env.VITE_API_URL ?? "/api";
 type ApiEnvelope<T> = { data: T; meta?: { total?: number } };
 export class ApiError extends Error {
   constructor(

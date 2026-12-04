@@ -88,7 +88,6 @@ function AuthPage() {
         {error && <p className="form-error" role="alert">{error}</p>}
         <Button type="submit" loading={submitting} loadingLabel={register ? "Criando conta…" : "Entrando…"} disabled={submitting || (register && usernameState !== "available")} style={{ width: "100%", justifyContent: "center" }}>{register ? "Criar conta" : "Entrar"}</Button>
       </form>
-      {!register && import.meta.env.DEV && <p className="demo-hint">Demonstração: joao@cofrin.app · CofrinDemo2026!</p>}
       <p className="auth-switch">{register ? "Já tem uma conta?" : "Ainda não tem uma conta?"} <Link to={register ? "/login" : "/register"}>{register ? "Entrar" : "Criar conta"}</Link></p>
     </Card>
   </div></div>;

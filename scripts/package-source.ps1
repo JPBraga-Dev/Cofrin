@@ -9,7 +9,7 @@ $sourcePaths = @(
   "frontend/src", "frontend/e2e", "frontend/index.html", "frontend/package.json",
   "frontend/tsconfig.json", "frontend/tsconfig.app.json", "frontend/vite.config.ts",
   "frontend/vitest.config.ts", "frontend/playwright.config.ts", "frontend/eslint.config.js",
-  "frontend/.env.example", "backend/src", "backend/tests", "backend/package.json",
+  "frontend/.env.example", "frontend/vercel.ts", "render.yaml", "frontend/public", "backend/src", "backend/tests", "backend/package.json",
   "backend/tsconfig.json", "backend/eslint.config.js", "backend/.env.example", "docs",
   "supabase", "scripts", ".gitignore", ".npmignore", "package.json", "package-lock.json", "README.md"
 )

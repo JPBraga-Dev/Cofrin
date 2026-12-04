@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const email = z.string({ invalid_type_error: "E-mail inválido." }).trim().max(254).email("E-mail inválido.");
-const password = z.string({ invalid_type_error: "Senha inválida." }).min(10, "Use pelo menos 10 caracteres.").max(128, "Use no máximo 128 caracteres.");
+const email = z.string({ error: "E-mail inválido." }).trim().max(254).email("E-mail inválido.");
+const password = z.string({ error: "Senha inválida." }).min(10, "Use pelo menos 10 caracteres.").max(128, "Use no máximo 128 caracteres.");
 const weakPasswords = new Set(["1234567890", "password123", "qwerty12345"]);
 const newPassword = password.refine((value) => !weakPasswords.has(value.toLocaleLowerCase("en-US")), "Escolha uma senha menos comum.");
 

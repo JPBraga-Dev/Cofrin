@@ -886,11 +886,11 @@ export function EnhancedSettings() {
         </div>
         <div className="setting">
           <div>
-            <strong>Dados da demonstração</strong>
+            <strong>Sincronização dos dados</strong>
             <p>
               {loading
                 ? "Carregando dados…"
-                : (error ?? "Dados sincronizados com a API mock.")}
+                : (error ?? "Seus dados estão atualizados.")}
             </p>
           </div>
           <Button variant="secondary" onClick={() => void refresh()}>
