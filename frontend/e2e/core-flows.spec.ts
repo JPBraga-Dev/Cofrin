@@ -39,6 +39,7 @@ test("logout volta a bloquear uma rota protegida", async ({ page }, testInfo) =>
   await login(page);
   await page.getByRole("button", { name: "Abrir menu da conta" }).click();
   await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL(/\/login/);
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login/);
 });

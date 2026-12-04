@@ -6,6 +6,9 @@ frontend/test-results/
 frontend/playwright-report/
 .env
 .env.local
+.env.*.local
+.vercel/
+*.lock.tmp
 *.log
 *.tsbuildinfo
 .DS_Store

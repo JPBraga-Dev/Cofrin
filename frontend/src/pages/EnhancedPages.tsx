@@ -434,13 +434,14 @@ function TransactionDrawer({
   loading: boolean;
 }) {
   const { cards, accounts } = useAppData();
+  const defaultAccountId = accounts[0]?.id ?? "";
   const [draft, setDraft] = useState<TransactionInput>({
     description: "",
     amount: 0,
     type: "EXPENSE",
     date: today(),
     categoryId: "other",
-    accountId: "main",
+    accountId: defaultAccountId,
     paymentMethod: "PIX",
     nature: "PERSONAL",
     recurrenceType: "SINGLE",
@@ -468,13 +469,17 @@ function TransactionDrawer({
             type: "EXPENSE",
             date: defaultDate ?? today(),
             categoryId: defaultCategory ?? "other",
-            accountId: "main",
+            accountId: defaultAccountId,
             paymentMethod: "PIX",
             nature: "PERSONAL",
             recurrenceType: "SINGLE",
           },
     );
   }, [initial, open, defaultCategory, defaultDate]);
+  useEffect(() => {
+    if (open && !initial && !draft.accountId && defaultAccountId)
+      setDraft((current) => ({ ...current, accountId: defaultAccountId }));
+  }, [defaultAccountId, draft.accountId, initial, open]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const validation = transactionFormSchema.safeParse({
@@ -492,7 +497,7 @@ function TransactionDrawer({
   const isInstallment = draft.recurrenceType === "INSTALLMENT";
   const accountOptions = [
     ...accounts.map((account) => ({ id: account.id, label: account.name })),
-    ...cards.map((card) => ({
+    ...(draft.type === "EXPENSE" ? cards : []).map((card) => ({
       id: card.id,
       label: `${card.name} •••• ${card.lastFourDigits}`,
     })),
@@ -508,7 +513,7 @@ function TransactionDrawer({
         <FormSection title="Tipo de lançamento">
           <SegmentedControl
             value={draft.type}
-            onChange={(type) => setDraft({ ...draft, type })}
+            onChange={(type) => setDraft({ ...draft, type, accountId: defaultAccountId, paymentMethod: "PIX", nature: "PERSONAL" })}
             options={[
               { value: "EXPENSE", label: "Despesa", tone: "red" },
               { value: "INCOME", label: "Receita", tone: "green" },
@@ -590,9 +595,10 @@ function TransactionDrawer({
                   ...draft,
                   accountId: event.target.value,
                   nature:
-                    event.target.value === "card-main"
+                    cards.some((card) => card.id === event.target.value)
                       ? "CREDIT_CARD"
                       : "PERSONAL",
+                  paymentMethod: cards.some((card) => card.id === event.target.value) ? "CREDIT" : "PIX",
                 })
               }
             >

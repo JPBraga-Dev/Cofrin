@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test("nova conta começa zerada e registra receita na conta do próprio usuário", async ({ page }, testInfo) => {
+  const suffix = `${Date.now()}${testInfo.workerIndex}${testInfo.project.name}`.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  await page.goto("/register");
+  await page.getByLabel("Nome", { exact: true }).fill("Participante do grupo");
+  await page.getByLabel("@username", { exact: true }).fill(`grupo${suffix}`.slice(0, 30));
+  await page.getByLabel("E-mail", { exact: true }).fill(`grupo${suffix}@example.com`);
+  await page.getByLabel("Senha", { exact: true }).fill("uma frase senha segura");
+  await page.getByLabel("Confirmar senha", { exact: true }).fill("uma frase senha segura");
+  await expect(page.getByText("Disponível", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  const accounts = await page.request.get("/api/accounts");
+  expect((await accounts.json()).data).toEqual([{ id: expect.any(String), name: "Conta principal", balance: 0 }]);
+  const transactions = await page.request.get("/api/transactions");
+  expect((await transactions.json()).data).toEqual([]);
+  await page.goto("/transactions");
+  await page.getByRole("button", { name: "Novo lançamento", exact: true }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("button", { name: "Receita", exact: true }).click();
+  await drawer.getByPlaceholder("Ex.: Notebook", { exact: true }).fill("Receita do participante");
+  await drawer.locator('input[inputmode="decimal"]').fill("125,50");
+  await expect(drawer.locator("select").filter({ has: page.locator('option', { hasText: "Conta principal" }) })).toHaveValue((await accounts.json()).data[0].id);
+  await drawer.getByRole("button", { name: "Criar lançamento", exact: true }).click();
+  await expect(drawer).not.toBeVisible();
+  const saved = await page.request.get("/api/transactions");
+  expect((await saved.json()).data).toEqual([expect.objectContaining({ description: "Receita do participante", amount: 125.5 })]);
+  const updatedAccounts = await page.request.get("/api/accounts");
+  expect((await updatedAccounts.json()).data[0].balance).toBe(125.5);
+});

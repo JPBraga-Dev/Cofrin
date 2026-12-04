@@ -2,7 +2,9 @@
 
 O Cofrin é um monorepo npm: React/Vite no `frontend` e Express/TypeScript no `backend`. O navegador fala somente com `/api`; credenciais e regras financeiras permanecem no servidor.
 
-O fluxo principal é rota → controller → service → repository. Controllers validam transporte, services controlam autorização, centavos, atomicidade e compensação, e repositories escondem a fonte de dados. A implementação ativa é em memória. O schema PostgreSQL é um contrato para o adapter persistente futuro, não uma integração simulada.
+O fluxo pretendido é rota → controller → service → repository. A separação está parcial: o controller geral e alguns services ainda usam o estado diretamente. A beta conserva esses contratos e fornece um contexto de estado isolado por requisição. Quando `DATABASE_FILE` está configurado, um adapter serializa as operações, persiste snapshots por gravação atômica antes da resposta e descarta alterações de respostas de erro ou conexões canceladas. O armazenamento exige uma única instância com disco persistente. O schema PostgreSQL continua sendo um contrato para o adapter relacional futuro.
+
+Em execução normal a base inicia vazia; fixtures são carregadas somente nos testes ou por opt-in local explícito. O cadastro cria uma conta própria com saldo zero. O processo de produção recusa memória descartável e dados de demonstração. Notificações continuam no fluxo síncrono existente; a integração RabbitMQ do desenho ainda não foi implementada nesta liberação.
 
 A autenticação é própria: senha Argon2id, cookie de sessão `HttpOnly`, expiração absoluta e por inatividade, revogação e recuperação por token de uso único. Falhas 5xx não apagam a identidade do frontend; somente uma resposta 401 encerra a sessão local.
 

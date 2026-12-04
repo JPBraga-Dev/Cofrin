@@ -7,15 +7,16 @@ import { normalizeEmail, requireAvailableUsername } from "./identityService.js";
 import { DUMMY_PASSWORD_HASH, hashPassword, passwordNeedsRehash, verifyPassword } from "./passwordService.js";
 import { createSession, sessionTokenHash } from "./sessionService.js";
 import { passwordResetNotifier } from "./passwordResetNotifier.js";
+import { mockDatabase } from "../data/mockDatabase.js";
 
 const RESET_TTL_MS = 20 * 60 * 1000;
 const loginFailures = new Map<string, { count: number; startedAt: number }>();
 
 export const avatarUrlFor = (path?: string, version = 0) => path
-  ? `${process.env.PUBLIC_API_ORIGIN ?? "http://localhost:3001"}/avatars/${path.replaceAll("\\", "/")}?v=${version}`
+  ? `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/avatars/${path.replaceAll("\\", "/")}?v=${version}`
   : undefined;
 export const coverUrlFor = (path?: string, version = 0) => path
-  ? `${process.env.PUBLIC_API_ORIGIN ?? "http://localhost:3001"}/covers/${path.replaceAll("\\", "/")}?v=${version}`
+  ? `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/covers/${path.replaceAll("\\", "/")}?v=${version}`
   : undefined;
 
 export async function safeIdentity(userId: string, includePrivate = false) {
@@ -41,10 +42,13 @@ export async function register(input: RegisterInput, metadata: { ip?: string; us
   await userRepository.create(user);
   try {
     await profileRepository.create({ userId, displayName: input.displayName, username, avatarVersion: 0, coverVersion: 0, createdAt: stamp, updatedAt: stamp });
+    mockDatabase.accounts.push({ id: randomUUID(), userId, name: "Conta principal", type: "CHECKING", initialBalance: 0, createdAt: stamp, updatedAt: stamp });
     const created = await createSession(userId, metadata);
     audit("REGISTER_SUCCESS", userId);
     return { ...created, identity: await safeIdentity(userId, true) };
   } catch (cause) {
+    for (let index = mockDatabase.accounts.length - 1; index >= 0; index -= 1)
+      if (mockDatabase.accounts[index].userId === userId) mockDatabase.accounts.splice(index, 1);
     await profileRepository.delete(userId);
     await userRepository.delete(userId);
     throw cause;
