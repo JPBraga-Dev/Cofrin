@@ -1,28 +1,22 @@
-# Single-instance beta. Review provider charges before provisioning this paid disk.
+# Free disposable preview requested for group testing. Data resets on restart.
 services:
   - type: web
     name: cofrin-api
     runtime: node
-    plan: starter
+    plan: free
     numInstances: 1
     buildCommand: npm ci --include=dev && npm run build --workspace backend
     startCommand: npm run start --workspace backend
     healthCheckPath: /api/health
-    disk:
-      name: cofrin-data
-      mountPath: /var/data/cofrin
-      sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: "22"
       - key: DATA_SOURCE
-        value: file
-      - key: DATABASE_FILE
-        value: /var/data/cofrin/cofrin.json
-      - key: MEDIA_STORAGE_PATH
-        value: /var/data/cofrin/media
+        value: memory
+      - key: TEMPORARY_PREVIEW
+        value: "true"
       - key: SEED_DEMO_DATA
         value: "false"
       - key: PUBLIC_APP_ORIGIN

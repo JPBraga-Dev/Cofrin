@@ -1,5 +1,7 @@
 # Publicação da beta do Cofrin
 
+Atualização solicitada pelo usuário em 04/12: a publicação imediata é uma prévia gratuita e descartável, substituindo o Elo Social. `render.yaml` usa `plan: free`, `DATA_SOURCE=memory` e `TEMPORARY_PREVIEW=true`, sem disco. Dados começam vazios e são apagados quando o processo reinicia. As instruções de persistência abaixo são uma opção posterior, não uma exigência desta prévia. O serviço existente deve ser reconfigurado, sem apagar dados externos nem excluir o projeto antigo para criar outro.
+
 Esta beta mantém frontend React/Vite na Vercel e um único processo Express no Render. O estado fica em um arquivo privado com gravação atômica, em disco persistente. PostgreSQL relacional e RabbitMQ ainda não estão implementados; o desenho em `superpowers/specs/` descreve a etapa posterior.
 
 ## Backend no Render
