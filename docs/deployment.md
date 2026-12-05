@@ -10,7 +10,7 @@ Criar um **Web Service**, usando o repositório público `https://github.com/JPB
 
 | Campo | Valor |
 | --- | --- |
-| Nome | `cofrin-api` |
+| Nome | `cofrin-api-jpbraga` |
 | Runtime | Node |
 | Root Directory | vazio (raiz do monorepo) |
 | Build Command | `npm ci --include=dev && npm run build --workspace backend` |
