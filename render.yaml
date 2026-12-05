@@ -1,7 +1,7 @@
 # Free disposable preview requested for group testing. Data resets on restart.
 services:
   - type: web
-    name: cofrin-api
+    name: cofrin-api-jpbraga
     runtime: node
     plan: free
     numInstances: 1
