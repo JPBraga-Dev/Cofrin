@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci --include=dev --prefix ..",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/api/:path*" },
+    { "source": "/avatars/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/avatars/:path*" },
+    { "source": "/covers/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/covers/:path*" },
+    { "source": "/((?!api(?:/|$)|avatars(?:/|$)|covers(?:/|$)|assets(?:/|$)).*)", "destination": "/index.html" }
+  ]
+}

@@ -23,7 +23,7 @@
     "frontend/tsconfig*.json",
     "frontend/eslint.config.js",
     "frontend/vite.config.ts",
-    "frontend/vercel.ts",
+    "frontend/vercel.json",
     "frontend/vitest.config.ts",
     "frontend/playwright.config.ts",
     "frontend/e2e",
