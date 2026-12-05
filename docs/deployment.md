@@ -1,44 +1,63 @@
-# Publicação da beta do Cofrin
+# Publicação gratuita do Cofrin
 
-Atualização solicitada pelo usuário em 04/12: a publicação imediata é uma prévia gratuita e descartável, substituindo o Elo Social. `render.yaml` usa `plan: free`, `DATA_SOURCE=memory` e `TEMPORARY_PREVIEW=true`, sem disco. Dados começam vazios e são apagados quando o processo reinicia. As instruções de persistência abaixo são uma opção posterior, não uma exigência desta prévia. O serviço existente deve ser reconfigurado, sem apagar dados externos nem excluir o projeto antigo para criar outro.
+O frontend usa o plano Hobby da Vercel e a API usa uma instância Free do Render, sem disco pago. O código vem de `JPBraga-Dev/Cofrin`, branch `main`. Os projetos e serviços devem usar o nome Cofrin, com configurações próprias; não copiar variáveis nem credenciais do Elo Social.
 
-Esta beta mantém frontend React/Vite na Vercel e um único processo Express no Render. O estado fica em um arquivo privado com gravação atômica, em disco persistente. PostgreSQL relacional e RabbitMQ ainda não estão implementados; o desenho em `superpowers/specs/` descreve a etapa posterior.
+Esta configuração é uma prévia descartável: cadastros, sessões, finanças e imagens são apagados quando a API reinicia ou é publicada novamente. PostgreSQL e RabbitMQ ainda não estão implementados.
 
 ## Backend no Render
 
-1. Importar o repositório e a branch da versão validada pelo Blueprint `render.yaml`.
-2. Revisar os custos do web service `starter` e do disco antes de criar os recursos. Não usar uma instância gratuita com armazenamento efêmero para os dados do grupo.
-3. Configurar `PUBLIC_APP_ORIGIN` com a origem HTTPS da produção na Vercel e `ALLOWED_ORIGINS` com essa mesma origem, sem barra final. Uma origem de preview deve ser autorizada individualmente e deliberadamente.
-4. A API compila com `npm ci --include=dev && npm run build --workspace backend` e inicia com `npm run start --workspace backend`. O runtime usa `PORT` fornecida pelo Render e bind em `0.0.0.0`.
-5. O disco monta em `/var/data/cofrin`. O arquivo é `/var/data/cofrin/cofrin.json` e a mídia fica em `/var/data/cofrin/media`. Mantenha exatamente uma instância; não usar clustering Node ou workers escrevendo no mesmo arquivo.
-6. Confirmar `/api/health` no host real retornado pelo provedor. A primeira execução cria uma base vazia; nunca carrega os fixtures de demonstração nem apaga uma base existente.
+Criar um **Web Service**, usando o repositório público `https://github.com/JPBraga-Dev/Cofrin`, branch `main` e plano **Free**. Usar os valores abaixo, também declarados em `render.yaml`:
 
-`NODE_ENV=production`, `DATA_SOURCE=file`, `SEED_DEMO_DATA=false` e os caminhos de persistência já são declarados no Blueprint. Usuários, sessões, finanças e mensagens são privados no backend; não servir o diretório do arquivo pela web. Apenas as pastas de avatar/capa são públicas intencionalmente. Dados, locks, mídia e `.env` ficam fora do Git.
+| Campo | Valor |
+| --- | --- |
+| Nome | `cofrin-api` |
+| Runtime | Node |
+| Root Directory | vazio (raiz do monorepo) |
+| Build Command | `npm ci --include=dev && npm run build --workspace backend` |
+| Start Command | `npm run start --workspace backend` |
+| Health Check Path | `/api/health` |
+| Instâncias | 1 |
+| Disco | nenhum |
+
+| Variável | Valor |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `NODE_VERSION` | `22` |
+| `DATA_SOURCE` | `memory` |
+| `TEMPORARY_PREVIEW` | `true` |
+| `SEED_DEMO_DATA` | `false` |
+| `PUBLIC_APP_ORIGIN` | origem HTTPS final do frontend Cofrin |
+| `PUBLIC_API_ORIGIN` | a mesma origem do frontend, para mídia pelo proxy |
+| `ALLOWED_ORIGINS` | a mesma origem do frontend, sem barra final |
+
+Não configurar `DATABASE_FILE` nem contratar disco nesta modalidade. `PORT` é fornecida pelo Render. Confirmar que o endereço real do serviço responde a `/api/health` com `service: cofrin-api` antes de configurar o proxy.
 
 ## Frontend na Vercel
 
-1. Importar a mesma branch e selecionar `frontend` como **Root Directory**. Permitir acesso aos arquivos do monorepo fora dessa pasta para usar o lockfile da raiz.
-2. Configurar `COFRIN_API_ORIGIN` com a origem HTTPS real da API Render. Não adivinhar um subdomínio; `frontend/vercel.ts` recusa configuração ausente ou que contenha credenciais/caminho.
-3. A configuração executa `npm ci --include=dev --prefix ..`, build `npm run build` e publica `dist`.
-4. Manter `VITE_API_URL=/api` ou omitir a variável. Rewrites de `/api`, `/avatars` e `/covers` vão ao backend antes do fallback das rotas React. Não encaminhar o navegador diretamente a outro domínio usando o cookie SameSite=Lax.
-5. Confirmar que a origem de produção final corresponde a `PUBLIC_APP_ORIGIN` e `ALLOWED_ORIGINS` no Render; reiniciar o backend caso altere essas variáveis.
+Usar o projeto **cofrin-jpbraga**, plano **Hobby**, conectado ao mesmo repositório e à branch `main`. Se ele já existir, corrigir esse projeto em vez de criar uma duplicata.
+
+1. Selecionar `frontend` como **Root Directory** e permitir acesso aos arquivos do monorepo fora dessa pasta.
+2. Configurar `COFRIN_API_ORIGIN` com a origem HTTPS real retornada pelo Render. A configuração recusa origem ausente ou com credenciais/caminho.
+3. `frontend/vercel.ts` define instalação `npm ci --include=dev --prefix ..`, build `npm run build` e saída `dist`.
+4. Manter `VITE_API_URL=/api` ou omitir a variável. O proxy encaminha `/api`, `/avatars` e `/covers` ao Render; as rotas da aplicação usam `index.html`.
+5. Publicar novamente depois de configurar a variável. Confirmar que o domínio final coincide com as três variáveis de origem do backend.
 
 ## Validação antes de compartilhar
 
-- Abrir `/register`, criar uma conta própria e verificar saldo zero, ausência de perfis fictícios, cartões, lançamentos, porquinhos e grupos preenchidos.
-- Registrar receita na conta criada, sair e entrar novamente.
+- Conferir o status de publicação nos dois provedores e `/api/health` pelo domínio do frontend.
+- Abrir `/register`, criar uma conta e verificar saldo zero e ausência de dados fictícios.
+- Registrar uma receita na conta criada, sair e entrar novamente.
 - Criar outra conta e confirmar que os lançamentos privados da primeira não aparecem.
-- Abrir uma rota diretamente e recarregar para validar o fallback da SPA.
-- Conferir cookie HttpOnly/Secure e sessão nas chamadas que passam pelo proxy Vercel.
-- Reiniciar a API e confirmar que cadastro, sessão e receita continuam presentes. Testar upload e leitura da mídia.
-- Repetir no celular usando o URL real de produção.
+- Abrir `/dashboard` diretamente e recarregar para conferir as rotas da aplicação.
+- Validar envio/leitura de imagem e sessão pelo proxy, com cookie HttpOnly/Secure.
+- Repetir o fluxo no celular. Informar aos participantes que os dados são temporários.
 
-## Operação e limites
+Excluir os serviços antigos do Elo Social somente após validar o Cofrin e confirmar a exclusão permanente. Um push no GitHub e os arquivos de configuração, isoladamente, não comprovam publicação.
 
-O arquivo contém hashes de senha, hashes de sessão e dados financeiros: backups devem ficar em armazenamento privado com acesso restrito. Para obter backup consistente, interromper a API e copiar o arquivo e a pasta de mídia, ou usar um snapshot consistente do disco do provedor. Nunca substituir a base pelo seed ou apagar o arquivo para corrigir uma falha de inicialização.
+## Limites e evolução
 
-Um arquivo inválido impede a inicialização e permanece intacto. Se a escrita falhar durante uma operação, a API responde 503 e não confirma as alterações. O adapter usa um lock de processo e só suporta uma instância; não é uma solução de escala horizontal. Sem disco persistente, o próprio processo de produção é recusado quando falta `DATABASE_FILE`, mas configurar um caminho temporário não transforma o filesystem em persistente: a montagem deve ser conferida no painel.
+A API gratuita pode suspender por inatividade e demorar na primeira requisição. Não adicionar recursos pagos nem cartão para esta prévia. Conferir os limites vigentes nas telas dos provedores antes de criar recursos.
 
-Recuperação de senha depende de um serviço de entrega configurado em `PASSWORD_RESET_WEBHOOK_URL`; sem ele o endpoint retorna indisponibilidade para usuários existentes. Configurar e validar esse destino antes de oferecer recuperação de senha ao grupo. Tokens não devem aparecer em logs públicos. Notificações de conversas usam a implementação síncrona atual.
+Recuperação de senha depende de `PASSWORD_RESET_WEBHOOK_URL`; sem um serviço de entrega validado, ela não está disponível em produção. Notificações usam o fluxo síncrono atual.
 
-Os arquivos de configuração e um push no GitHub não são evidência de publicação. Só compartilhar o endereço depois que os provedores confirmarem o deploy e o fluxo acima passar no domínio final.
+O adapter de arquivo continua disponível para uso local. Uma futura publicação persistente exige armazenamento apropriado, backups e nova decisão de infraestrutura; apontar `DATABASE_FILE` para uma pasta temporária não torna os dados persistentes.

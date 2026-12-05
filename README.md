@@ -4,7 +4,7 @@ Gestão financeira pessoal e compartilhada com contas, lançamentos, orçamento 
 
 ## Estado do projeto
 
-O produto roda com React e uma API Express. A beta inicia sem usuários ou valores de demonstração. Cada cadastro recebe uma conta própria com saldo zero. Com `DATABASE_FILE` configurado, os dados e as sessões são persistidos em arquivo com gravação atômica e isolamento por requisição. Esta modalidade exige uma única instância e um disco persistente no Render. O contrato PostgreSQL está em `supabase/schema.sql`, mas o adapter relacional e RabbitMQ ainda são etapas do desenho futuro; não habilite `DATA_SOURCE=supabase` ou `postgres`.
+O produto roda com React e uma API Express, sem usuários ou valores de demonstração. Cada cadastro recebe uma conta própria com saldo zero. A publicação para testes usa Vercel Hobby e Render Free, sem disco pago: os dados são temporários e somem quando a API reinicia. Localmente, `DATABASE_FILE` permite persistir dados e sessões em arquivo com gravação atômica. O contrato PostgreSQL está em `supabase/schema.sql`, mas o adapter relacional e RabbitMQ ainda são etapas futuras; não habilite `DATA_SOURCE=supabase` ou `postgres`.
 
 ## Stack e arquitetura
 
@@ -53,8 +53,9 @@ Backend:
 - `PUBLIC_APP_ORIGIN`: origem usada em links de recuperação.
 - `PUBLIC_API_ORIGIN`: origem usada nas URLs de avatar e capa.
 - `PASSWORD_RESET_WEBHOOK_URL`: endpoint obrigatório para entrega de recuperação em produção.
-- `DATA_SOURCE`: `file` para persistência; `mock` somente em execução local descartável.
-- `DATABASE_FILE`: caminho do arquivo persistente, obrigatório em produção.
+- `DATA_SOURCE`: `file` para persistência local; `memory` para a prévia gratuita; `mock` somente em execução local descartável.
+- `DATABASE_FILE`: caminho do arquivo persistente; omitir na prévia gratuita.
+- `TEMPORARY_PREVIEW`: `true` permite a publicação descartável em memória, sem disco.
 - `MEDIA_STORAGE_PATH`: diretório persistente de avatar e capa.
 - `SEED_DEMO_DATA`: padrão `false`; `true` é recusado em produção.
 - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: reservadas ao backend; nunca use a service role no Vite.
@@ -64,7 +65,7 @@ Frontend:
 - `VITE_API_URL`: padrão `/api`; o Vite encaminha ao backend local e a Vercel usa o proxy configurado.
 - `COFRIN_API_ORIGIN`: origem HTTPS real do backend no Render, configurada na Vercel para gerar os rewrites em `frontend/vercel.ts`.
 
-## Publicar a beta
+## Publicar o Cofrin gratuitamente
 
 Siga `docs/deployment.md`. O repositório contém o Blueprint `render.yaml` e a configuração Vercel para o diretório raiz `frontend`. Os arquivos de configuração não significam que uma publicação já foi executada; confirme os URLs reais e o fluxo de cadastro antes de compartilhar.
 
