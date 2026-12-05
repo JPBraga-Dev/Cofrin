@@ -63,7 +63,7 @@ Backend:
 Frontend:
 
 - `VITE_API_URL`: padrão `/api`; o Vite encaminha ao backend local e a Vercel usa o proxy configurado.
-- `COFRIN_API_ORIGIN`: origem HTTPS real do backend no Render, configurada na Vercel para gerar os rewrites em `frontend/vercel.ts`.
+- `frontend/vercel.json` define o proxy para a API Cofrin no Render. Atualize os três destinos se o endereço do serviço mudar.
 
 ## Publicar o Cofrin gratuitamente
 

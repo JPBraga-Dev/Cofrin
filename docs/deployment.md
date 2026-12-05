@@ -37,8 +37,8 @@ Não configurar `DATABASE_FILE` nem contratar disco nesta modalidade. `PORT` é 
 Usar o projeto **cofrin-jpbraga**, plano **Hobby**, conectado ao mesmo repositório e à branch `main`. Se ele já existir, corrigir esse projeto em vez de criar uma duplicata.
 
 1. Selecionar `frontend` como **Root Directory** e permitir acesso aos arquivos do monorepo fora dessa pasta.
-2. Configurar `COFRIN_API_ORIGIN` com a origem HTTPS real retornada pelo Render. A configuração recusa origem ausente ou com credenciais/caminho.
-3. `frontend/vercel.ts` define instalação `npm ci --include=dev --prefix ..`, build `npm run build` e saída `dist`.
+2. `frontend/vercel.json` encaminha a API e a mídia para `https://cofrin-api-jpbraga.onrender.com`, endereço confirmado no Render. Se o serviço mudar, atualizar os três destinos no arquivo.
+3. A configuração JSON define instalação `npm ci --include=dev --prefix ..`, build `npm run build` e saída `dist`. Não depende de variável para gerar os destinos do proxy.
 4. Manter `VITE_API_URL=/api` ou omitir a variável. O proxy encaminha `/api`, `/avatars` e `/covers` ao Render; as rotas da aplicação usam `index.html`.
 5. Publicar novamente depois de configurar a variável. Confirmar que o domínio final coincide com as três variáveis de origem do backend.
 
