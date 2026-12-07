@@ -1,5 +1,6 @@
 import { profileRepository } from "../repositories/security.js";
 import { AppError } from "../core/appError.js";
+import { cofrinRpc, usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 
 export const RESERVED_USERNAMES = new Set([
   "admin", "administrator", "root", "api", "auth", "login", "logout", "register", "signup",
@@ -19,6 +20,14 @@ export function validateUsernameSyntax(value: string) {
 
 export async function requireAvailableUsername(value: string, excludeUserId?: string) {
   const username = validateUsernameSyntax(value);
+  if (usesSupabaseAuth()) {
+    const available = await cofrinRpc<boolean>("cofrin_username_available", { p_username: username });
+    if (!available) {
+      const own = excludeUserId ? await profileRepository.findByUserId(excludeUserId) : undefined;
+      if (own?.username !== username) throw new AppError(409, "USERNAME_TAKEN", "Esse @ já está em uso.");
+    }
+    return username;
+  }
   const existing = await profileRepository.findByUsername(username);
   if (existing && existing.userId !== excludeUserId)
     throw new AppError(409, "USERNAME_TAKEN", "Esse @ já está em uso.");

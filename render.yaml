@@ -19,6 +19,14 @@ services:
         value: "true"
       - key: SEED_DEMO_DATA
         value: "false"
+      - key: AUTH_PROVIDER
+        value: supabase
+      - key: SUPABASE_URL
+        value: https://xrmiiwzczcijobapxhga.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: AUTH_COOKIE_SECRET
+        generateValue: true
       - key: PUBLIC_APP_ORIGIN
         sync: false
       - key: PUBLIC_API_ORIGIN

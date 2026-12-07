@@ -9,7 +9,7 @@ type AuthContextValue = {
   error: string | null;
   refreshIdentity: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (data: { displayName: string; username: string; email: string; password: string }) => Promise<void>;
+  register: (data: { displayName: string; username: string; email: string; password: string }) => Promise<{ confirmationRequired: boolean; message?: string }>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<string>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -44,10 +44,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     status, user, error, refreshIdentity,
     async login(email, password) { setUser(await api.login(email, password)); setError(null); setStatus("AUTHENTICATED"); },
-    async register(data) { setUser(await api.register(data)); setError(null); setStatus("AUTHENTICATED"); },
+    async register(data) {
+      const result = await api.register(data);
+      if ("confirmationRequired" in result) return result;
+      setUser(result); setError(null); setStatus("AUTHENTICATED");
+      return { confirmationRequired: false };
+    },
     async logout() { try { await api.logout(); } finally { setUser(null); setStatus("UNAUTHENTICATED"); } },
     async forgotPassword(email) { return (await api.forgotPassword(email)).message; },
-    async resetPassword(token, password) { await api.resetPassword(token, password); },
+    async resetPassword(token, password) { await api.resetPassword(token, password); setUser(null); setStatus("UNAUTHENTICATED"); },
     async changePassword(currentPassword, newPassword) { await api.changePassword(currentPassword, newPassword); await refreshIdentity(); },
     listSessions: api.listSessions,
     revokeOtherSessions: api.revokeOtherSessions,

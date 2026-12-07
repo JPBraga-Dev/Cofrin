@@ -52,13 +52,15 @@ Backend:
 - `ALLOWED_ORIGINS`: origens CORS separadas por vírgula.
 - `PUBLIC_APP_ORIGIN`: origem usada em links de recuperação.
 - `PUBLIC_API_ORIGIN`: origem usada nas URLs de avatar e capa.
-- `PASSWORD_RESET_WEBHOOK_URL`: endpoint obrigatório para entrega de recuperação em produção.
+- `AUTH_PROVIDER`: `supabase` para a integração real; `local` para instalações anteriores e testes.
+- `AUTH_COOKIE_SECRET`: segredo estável de pelo menos 32 caracteres para proteger a recuperação por cookie assinado.
+- `PASSWORD_RESET_WEBHOOK_URL`: entrega de recuperação somente quando `AUTH_PROVIDER=local`.
 - `DATA_SOURCE`: `file` para persistência local; `memory` para a prévia gratuita; `mock` somente em execução local descartável.
 - `DATABASE_FILE`: caminho do arquivo persistente; omitir na prévia gratuita.
 - `TEMPORARY_PREVIEW`: `true` permite a publicação descartável em memória, sem disco.
 - `MEDIA_STORAGE_PATH`: diretório persistente de avatar e capa.
 - `SEED_DEMO_DATA`: padrão `false`; `true` é recusado em produção.
-- `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: reservadas ao backend; nunca use a service role no Vite.
+- `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`: conexão do backend ao Supabase. Não é necessária service role, e o frontend não recebe tokens no JavaScript.
 
 Frontend:
 
@@ -111,4 +113,6 @@ O comando gera `cofrin-source.zip` somente com fontes, configurações, document
 
 ## Banco futuro
 
-`supabase/schema.sql` é o contrato canônico para uma instalação nova: autenticação própria, valores `bigint` em centavos, mídia versionada, RLS por usuário/membro, razão de grupo, mensagens e pagamentos de fatura. Veja `supabase/README.md` antes de implementar os adapters.
+O Supabase Auth está integrado por cookies HttpOnly e PKCE. A migration `supabase/migrations/20261207132701_cofrin_shared_auth.sql` cria perfis e sessões em `cofrin`, preservando o Integriscale no projeto compartilhado. Veja [docs/supabase-auth.md](docs/supabase-auth.md) para configuração e limites. Finanças e mídia continuam no armazenamento atual.
+
+`supabase/schema.sql` é uma referência anterior para um futuro adapter financeiro relacional; não deve ser aplicada no projeto compartilhado junto desta integração.

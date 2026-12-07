@@ -1,6 +1,8 @@
 import { Router } from "express";
 import multer from "multer";
 import * as auth from "./authController.js";
+import { authCallback } from "./supabaseAuthController.js";
+import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 import * as avatar from "./avatarController.js";
 import * as c from "./controllers.js";
 import { asyncHandler as h, optionalAuth, rateLimit, requireAuth } from "./security.js";
@@ -11,6 +13,7 @@ const coverUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize
 const profileBundleUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 2, fields: 8, fieldSize: 4096 } }).fields([{ name: "avatar", maxCount: 1 }, { name: "cover", maxCount: 1 }]);
 
 api.get("/health", c.health);
+api.get("/auth/callback", rateLimit("auth-callback", 20, 60_000), h((req, res) => usesSupabaseAuth() ? authCallback(req, res) : res.status(404).send()));
 api.post("/auth/register", rateLimit("register", 4, 15 * 60_000), h(auth.registerAccount));
 api.post("/auth/login", rateLimit("login-minute", 5, 60_000), rateLimit("login-window", 20, 15 * 60_000), h(auth.loginAccount));
 api.post("/auth/forgot-password", rateLimit("forgot-password", 4, 15 * 60_000), h(auth.requestPasswordReset));

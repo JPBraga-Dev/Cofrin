@@ -1,6 +1,8 @@
 import { mockDatabase } from "../data/mockDatabase.js";
 import type { PasswordResetToken, Profile, Session, User } from "../core/types.js";
 import { AppError } from "../core/appError.js";
+import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
+import { loadRemoteProfile, saveRemoteProfile } from "../services/supabaseIdentity.js";
 
 export interface UserRepository {
   findById(id: string): Promise<User | undefined>;
@@ -55,7 +57,7 @@ export const userRepository: UserRepository = {
 };
 
 export const profileRepository: ProfileRepository = {
-  async findByUserId(userId) { return mockDatabase.profiles.find((profile) => profile.userId === userId); },
+  async findByUserId(userId) { return usesSupabaseAuth() ? loadRemoteProfile(userId) : mockDatabase.profiles.find((profile) => profile.userId === userId); },
   async findByUsername(username) { return mockDatabase.profiles.find((profile) => profile.username === username); },
   async create(profile) {
     if (mockDatabase.profiles.some((item) => item.userId === profile.userId))
@@ -68,6 +70,7 @@ export const profileRepository: ProfileRepository = {
   async update(userId, patch) {
     const profile = mockDatabase.profiles.find((item) => item.userId === userId);
     if (!profile) return undefined;
+    if (usesSupabaseAuth()) return saveRemoteProfile({ ...profile, ...patch });
     if (patch.username && mockDatabase.profiles.some((item) => item.userId !== userId && item.username === patch.username))
       throw new AppError(409, "USERNAME_TAKEN", "Esse @ já está em uso.");
     Object.assign(profile, patch);

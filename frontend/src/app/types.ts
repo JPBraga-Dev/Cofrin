@@ -189,6 +189,7 @@ export interface Budget {
   updatedAt: string;
 }
 export interface Profile {
+  authProvider?: "local" | "supabase";
   id: string;
   displayName: string;
   username: string;

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { AppError } from "../core/appError.js";
 import { authenticateSession, SESSION_COOKIE } from "../services/sessionService.js";
+import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
+import { authenticateSupabase } from "../services/supabaseIdentity.js";
 
 export const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -52,7 +54,7 @@ export const csrfOriginProtection: RequestHandler = (req, _res, next) => {
 
 export const requireAuth: RequestHandler = async (req, _res, next) => {
   try {
-    const authenticated = await authenticateSession(req.cookies?.[SESSION_COOKIE]);
+    const authenticated = usesSupabaseAuth() ? await authenticateSupabase(req.get("user-agent")) : await authenticateSession(req.cookies?.[SESSION_COOKIE]);
     if (!authenticated) throw new AppError(401, "SESSION_EXPIRED", "Sua sessão expirou. Entre novamente.");
     req.auth = authenticated;
     next();
@@ -61,7 +63,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 
 export const optionalAuth: RequestHandler = async (req, _res, next) => {
   try {
-    const authenticated = await authenticateSession(req.cookies?.[SESSION_COOKIE]);
+    const authenticated = usesSupabaseAuth() ? await authenticateSupabase(req.get("user-agent")) : await authenticateSession(req.cookies?.[SESSION_COOKIE]);
     if (authenticated) req.auth = authenticated;
     next();
   } catch (cause) { next(cause); }

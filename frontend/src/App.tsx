@@ -32,7 +32,14 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => {
+    const code = new URLSearchParams(location.search).get("authError");
+    if (!code) return "";
+    if (code === "USERNAME_TAKEN") return "Esse @ já foi escolhido. Volte a Criar conta com seu e-mail, senha e outro @ para concluir.";
+    if (code === "COFRIN_PROFILE_REQUIRED") return "Complete seu cadastro em Criar conta para ativar o Cofrin.";
+    return "Não foi possível confirmar esse link. Abra-o no navegador onde fez a solicitação ou peça um novo link.";
+  });
+  const [confirmation, setConfirmation] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "username" | "email" | "password" | "confirm", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "available" | "unavailable" | "invalid">("idle");
@@ -58,7 +65,10 @@ function AuthPage() {
     if (Object.keys(nextErrors).length) { setFieldErrors(nextErrors); return; }
     setSubmitting(true);
     try {
-      if (register) await createAccount({ displayName: name, username, email, password }); else await login(email, password);
+      if (register) {
+        const result = await createAccount({ displayName: name, username, email, password });
+        if (result.confirmationRequired) { setConfirmation(result.message ?? "Confira seu e-mail para confirmar a conta."); setPassword(""); setConfirm(""); return; }
+      } else await login(email, password);
       const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
       navigate(from?.pathname ? `${from.pathname}${from.search ?? ""}` : "/dashboard", { replace: true });
     } catch (cause) {
@@ -86,6 +96,7 @@ function AuthPage() {
         {register && <div className="form-field"><label htmlFor="confirmPassword">Confirmar senha</label><PasswordInput id="confirmPassword" name="confirmPassword" value={confirm} onChange={(value) => { setConfirm(value); setFieldErrors((current) => ({ ...current, confirm: undefined })); }} autoComplete="new-password" minLength={10} maxLength={128} required />{fieldErrors.confirm && <small className="form-error">{fieldErrors.confirm}</small>}</div>}
         {!register && <Link className="forgot-link" to="/forgot-password">Esqueci minha senha</Link>}
         {error && <p className="form-error" role="alert">{error}</p>}
+        {confirmation && <p className="form-success" role="status">{confirmation}</p>}
         <Button type="submit" loading={submitting} loadingLabel={register ? "Criando conta…" : "Entrando…"} disabled={submitting || (register && usernameState !== "available")} style={{ width: "100%", justifyContent: "center" }}>{register ? "Criar conta" : "Entrar"}</Button>
       </form>
       <p className="auth-switch">{register ? "Já tem uma conta?" : "Ainda não tem uma conta?"} <Link to={register ? "/login" : "/register"}>{register ? "Entrar" : "Criar conta"}</Link></p>

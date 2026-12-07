@@ -8,6 +8,7 @@ import { DUMMY_PASSWORD_HASH, hashPassword, passwordNeedsRehash, verifyPassword 
 import { createSession, sessionTokenHash } from "./sessionService.js";
 import { passwordResetNotifier } from "./passwordResetNotifier.js";
 import { mockDatabase } from "../data/mockDatabase.js";
+import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 
 const RESET_TTL_MS = 20 * 60 * 1000;
 const loginFailures = new Map<string, { count: number; startedAt: number }>();
@@ -23,6 +24,7 @@ export async function safeIdentity(userId: string, includePrivate = false) {
   const [user, profile] = await Promise.all([userRepository.findById(userId), profileRepository.findByUserId(userId)]);
   if (!user || !profile) throw new AppError(404, "PROFILE_NOT_FOUND", "Perfil não encontrado.");
   return {
+    authProvider: usesSupabaseAuth() ? "supabase" : "local",
     id: user.id, displayName: profile.displayName, username: profile.username, bio: profile.bio,
     avatarUrl: avatarUrlFor(profile.avatarPath, profile.avatarVersion),
     coverUrl: coverUrlFor(profile.coverPath, profile.coverVersion),

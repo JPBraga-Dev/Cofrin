@@ -8,6 +8,8 @@ import { allowedOrigins, csrfOriginProtection, requestAuditLogger } from "./http
 import { api } from "./http/routes.js";
 import { AppError } from "./core/appError.js";
 import { persistentDatabaseMiddleware } from "./infrastructure/fileDatabase.js";
+import { supabaseRequestContext } from "./infrastructure/supabaseClient.js";
+import { authCookieSecret } from "./http/supabaseAuthController.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -26,10 +28,11 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   allowedHeaders: ["Content-Type"],
 }));
-app.use(cookieParser());
+app.use(cookieParser(authCookieSecret));
 app.use(express.json({ limit: "32kb" }));
 app.use("/api", persistentDatabaseMiddleware);
 app.use("/api", (_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+app.use("/api", supabaseRequestContext);
 app.use(requestAuditLogger);
 app.use(csrfOriginProtection);
 app.use("/avatars", express.static(avatarStorageRoot, { fallthrough: false, immutable: true, maxAge: "1y", index: false, dotfiles: "deny" }));

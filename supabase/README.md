@@ -1,25 +1,11 @@
-# Contrato PostgreSQL/Supabase
+# Supabase do Cofrin
 
-O arquivo `schema.sql` é o contrato canônico para uma base nova. A aplicação atual ainda usa os repositórios em memória; `DATA_SOURCE=supabase` não deve ser ativado antes da implementação e dos testes dos adapters em `backend/src/repositories/supabase/`.
+O projeto `xrmiiwzczcijobapxhga` é compartilhado com Integriscale. A integração de Auth usa o schema `cofrin` e funções `public.cofrin_*` SECURITY INVOKER; não altera tabelas do Integriscale.
 
-## Autoridade de autenticação
+- `migrations/20261207132701_cofrin_shared_auth.sql`: migração aditiva de perfis e sessões, aplicada ao projeto em 07/12/2026.
+- `tests/cofrin_auth_rls.sql`: valida permissões, propriedade e revogação em transação descartada por ROLLBACK, sem envio de e-mail.
+- `schema.sql` e migrations `0001`/`0002`: referência histórica anterior à integração. Não aplicar no projeto compartilhado.
 
-O Cofrin possui autenticação própria no backend. `users`, `sessions` e `password_reset_tokens` são a fonte de verdade; não existe dependência de `auth.users`. Em cada transação autenticada, o futuro adapter deve executar `SET LOCAL app.user_id = '<uuid>'`. A role do aplicativo não pode possuir `BYPASSRLS`. Chaves administrativas ficam exclusivamente no backend.
+A conexão usa `AUTH_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `AUTH_COOKIE_SECRET` no backend. Finanças e arquivos continuam no adapter atual; `DATA_SOURCE=supabase` permanece não implementado.
 
-## Dinheiro
-
-Todos os valores persistidos terminam em `_cents` e usam `bigint`. A conversão para decimal ocorre somente nas bordas HTTP/UI. Divisões de grupos e parcelas distribuem centavos residuais de modo determinístico.
-
-## Avatar e capa
-
-A política escolhida é leitura pública da imagem e escrita autenticada apenas pelo backend. URLs usam UUID do usuário e versão, sem e-mail ou outro dado privado. Avatar e capa são conteúdo público deliberado do perfil; nenhuma informação de conta é armazenada no objeto. Em produção, crie o bucket público `profile-media`, limite MIME/tamanho no backend e mantenha a credencial de escrita fora do Vite. Se o produto passar a aceitar mídia privada, troque para bucket privado e URLs assinadas antes de armazenar esse conteúdo.
-
-## Aplicação
-
-1. Crie uma base vazia e aplique `schema.sql` uma única vez.
-2. Implemente adapters para todas as interfaces de repositório.
-3. Garanta transações atômicas nos fluxos conta↔porquinho, conta→grupo, despesa de grupo, parcelas e pagamento de fatura.
-4. Rode testes de integração contra uma base descartável.
-5. Só então habilite `DATA_SOURCE=supabase`.
-
-Os arquivos em `migrations/0001_initial.sql` e `0002_social.sql` são registros históricos anteriores à decisão de autenticação própria. Não devem ser aplicados em instalações novas.
+Leia [a configuração completa](../docs/supabase-auth.md) antes de publicar. Não execute um push de todas as migrations históricas neste projeto.

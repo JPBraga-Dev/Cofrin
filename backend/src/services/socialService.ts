@@ -4,6 +4,8 @@ import { audit } from "./auditService.js";
 import { avatarUrlFor, coverUrlFor } from "./authService.js";
 import { normalizeUsername, requireAvailableUsername, validateUsernameSyntax } from "./identityService.js";
 import { AppError } from "../core/appError.js";
+import { profileRepository } from "../repositories/security.js";
+import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 
 const timestamp = () => new Date().toISOString();
 const keyFor = (a: string, b: string) => [a, b].sort().join(":");
@@ -32,6 +34,12 @@ export async function updateOwnProfile(userId: string, data: { displayName?: str
   const profile = profileById(userId);
   if (!profile) throw new Error("Perfil não encontrado.");
   const previousUsername = profile.username;
+  if (usesSupabaseAuth()) {
+    const username = data.username === undefined ? profile.username : await requireAvailableUsername(data.username, userId);
+    const updated = await profileRepository.update(userId, { ...data, username, bio: data.bio === undefined ? profile.bio : data.bio.trim() || undefined, updatedAt: timestamp() });
+    audit(previousUsername === username ? "PROFILE_UPDATED" : "USERNAME_CHANGED", userId);
+    return updated!;
+  }
   if (data.displayName !== undefined) profile.displayName = data.displayName;
   if (data.username !== undefined) profile.username = await requireAvailableUsername(data.username, userId);
   if (data.bio !== undefined) profile.bio = data.bio.trim() || undefined;

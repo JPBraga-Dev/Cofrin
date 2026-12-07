@@ -8,6 +8,7 @@ frontend/playwright-report/
 .env.local
 .env.*.local
 .vercel/
+supabase/.temp/
 *.lock.tmp
 *.log
 *.tsbuildinfo

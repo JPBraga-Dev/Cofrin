@@ -845,7 +845,7 @@ function describeLastSeen(lastSeenAt: string) {
 
 export function EnhancedSettings() {
   const { hidden, setHidden, error, loading, refresh } = useAppData();
-  const { changePassword, listSessions, revokeOtherSessions, logout } = useAuth();
+  const { changePassword, listSessions, revokeOtherSessions, logout, user: authenticatedUser } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [saved, setSaved] = useState(false);
@@ -915,7 +915,7 @@ export function EnhancedSettings() {
         </div>
       </div></Card> : <div id="security-panel" role="tabpanel" aria-labelledby="security-tab" className="settings-security-grid">
         <Card className="settings-security-card">
-          <div className="section-heading"><div><h2><KeyRound size={18} /> Alterar senha</h2><p>Confirme sua senha atual. As demais sessões serão encerradas.</p></div></div>
+            <div className="section-heading"><div><h2><KeyRound size={18} /> Alterar senha</h2><p>Confirme sua senha atual. As demais sessões do Cofrin serão encerradas.</p>{authenticatedUser?.authProvider === "supabase" && <p>Esta senha pertence à sua conta Supabase compartilhada. Alterá-la também muda a senha de acesso aos outros aplicativos que usam a mesma conta.</p>}</div></div>
           <form onSubmit={async (event) => { event.preventDefault(); if (securityLoading) return; setSecurityError(""); setSecurityMessage(""); if (newPassword !== confirmPassword) { setSecurityError("As novas senhas não coincidem."); return; } setSecurityLoading(true); try { await changePassword(currentPassword, newPassword); setCurrentPassword(""); setNewPassword(""); setConfirmPassword(""); setSecurityMessage("Senha alterada e sessão renovada."); setSessions(await listSessions()); } catch (cause) { setSecurityError(cause instanceof ApiError ? cause.message : "Não foi possível alterar sua senha."); } finally { setSecurityLoading(false); } }}>
             <div className="form-field"><label htmlFor="current-password">Senha atual</label><PasswordInput id="current-password" name="current-password" autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} /></div>
             <div className="form-field"><label htmlFor="new-password">Nova senha</label><PasswordInput id="new-password" name="new-password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} /><small className="password-helper">Use de 10 a 128 caracteres.</small></div>

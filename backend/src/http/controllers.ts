@@ -59,6 +59,8 @@ import { safeIdentity } from "../services/authService.js";
 import { AppError } from "../core/appError.js";
 import { fromCents, sumInCents } from "../core/money.js";
 import { cardInvoices, installmentSchedule, invoiceReferenceForPurchase, payCardInvoice } from "../services/creditCardService.js";
+import { cofrinRpc, usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
+import { cacheRemoteProfile, loadRemoteProfile, type RemoteProfile } from "../services/supabaseIdentity.js";
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const authUserId = (req: Request) => req.auth!.user.id;
@@ -535,10 +537,19 @@ export const patchMyProfile = async (req: Request, res: Response) => {
 };
 export const usernameAvailability = async (req: Request, res: Response) => {
   const raw = usernameCheckSchema.parse({ username: req.query.username }).username;
-  try { const username = await validateUsername(raw, req.auth?.user.id); return ok(res, { username, available: true }); } catch (cause) { return ok(res, { username: raw, available: false, message: cause instanceof Error ? cause.message : "Indisponível" }); }
+  try { const username = await validateUsername(raw, req.auth?.user.id); return ok(res, { username, available: true }); } catch (cause) { if (cause instanceof AppError && cause.status >= 500) throw cause; return ok(res, { username: raw, available: false, message: cause instanceof Error ? cause.message : "Indisponível" }); }
 };
-export const listUsers = (req: Request, res: Response) => ok(res, searchProfiles(authUserId(req), String(req.query.search ?? "")));
-export const getUser = (req: Request, res: Response) => { const username = Array.isArray(req.params.username) ? req.params.username[0] : req.params.username; const profile = profileByUsername(username ?? ""); return profile ? ok(res, publicProfile(profile)) : notFound(res, "User"); };
+export const listUsers = async (req: Request, res: Response) => {
+  const search = String(req.query.search ?? "");
+  if (usesSupabaseAuth()) {
+    const profiles = await cofrinRpc<RemoteProfile[]>("cofrin_find_profiles", { p_search: search.trim().replace(/^@/, "").slice(0, 80) });
+    profiles.forEach(cacheRemoteProfile);
+    const ids = new Set(profiles.map((profile) => profile.user_id));
+    return ok(res, searchProfiles(authUserId(req), search).filter((profile) => ids.has(profile.id)));
+  }
+  return ok(res, searchProfiles(authUserId(req), search));
+};
+export const getUser = async (req: Request, res: Response) => { const username = Array.isArray(req.params.username) ? req.params.username[0] : req.params.username; if (usesSupabaseAuth()) { const profiles = await cofrinRpc<RemoteProfile[]>("cofrin_find_profiles", { p_username: (username ?? "").toLowerCase() }); profiles.forEach(cacheRemoteProfile); if (!profiles.length) return notFound(res, "User"); } const profile = profileByUsername(username ?? ""); return profile ? ok(res, publicProfile(profile)) : notFound(res, "User"); };
 export const listFriends = (req: Request, res: Response) => ok(res, socialFriends(authUserId(req)));
 export const listFriendRequests = (req: Request, res: Response) => ok(res, socialRequests(authUserId(req)));
 export const createFriendRequest = (req: Request, res: Response) => { try { const value = friendRequestSchema.parse(req.body); return res.status(201).json({ data: sendRequest(authUserId(req), value.receiverId) }); } catch (cause) { return socialError(res, cause); } };

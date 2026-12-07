@@ -1,8 +1,15 @@
 import { app } from "./app.js";
 import { configureFileDatabase } from "./infrastructure/fileDatabase.js";
+import { supabaseConfig, usesSupabaseAuth } from "./infrastructure/supabaseClient.js";
 
 const production = process.env.NODE_ENV === "production";
 const temporaryPreview = process.env.TEMPORARY_PREVIEW === "true";
+if (process.env.AUTH_PROVIDER && !["local", "supabase"].includes(process.env.AUTH_PROVIDER)) throw new Error("AUTH_PROVIDER inválido.");
+if (usesSupabaseAuth()) {
+  supabaseConfig();
+  if (production && (!process.env.AUTH_COOKIE_SECRET || process.env.AUTH_COOKIE_SECRET.length < 32))
+    throw new Error("Configure AUTH_COOKIE_SECRET com pelo menos 32 caracteres.");
+}
 if (process.env.DATA_SOURCE === "file" && !process.env.DATABASE_FILE)
   throw new Error("DATA_SOURCE=file exige DATABASE_FILE.");
 if (production && !process.env.DATABASE_FILE && !temporaryPreview) throw new Error("Produção exige DATABASE_FILE ou TEMPORARY_PREVIEW=true para a prévia descartável.");

@@ -2,7 +2,7 @@
 
 O frontend usa o plano Hobby da Vercel e a API usa uma instância Free do Render, sem disco pago. O código vem de `JPBraga-Dev/Cofrin`, branch `main`. Os projetos e serviços devem usar o nome Cofrin, com configurações próprias; não copiar variáveis nem credenciais do Elo Social.
 
-Esta configuração é uma prévia descartável: cadastros, sessões, finanças e imagens são apagados quando a API reinicia ou é publicada novamente. PostgreSQL e RabbitMQ ainda não estão implementados.
+As identidades, perfis e registros de sessões do Cofrin ficam no Supabase quando `AUTH_PROVIDER=supabase`. Finanças e imagens desta prévia continuam descartáveis e são apagadas quando a API reinicia ou é publicada novamente. O adapter financeiro PostgreSQL e RabbitMQ ainda não estão implementados.
 
 ## Backend no Render
 
@@ -26,6 +26,10 @@ Criar um **Web Service**, usando o repositório público `https://github.com/JPB
 | `DATA_SOURCE` | `memory` |
 | `TEMPORARY_PREVIEW` | `true` |
 | `SEED_DEMO_DATA` | `false` |
+| `AUTH_PROVIDER` | `supabase` |
+| `SUPABASE_URL` | `https://xrmiiwzczcijobapxhga.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | chave publishable do projeto, nunca service role |
+| `AUTH_COOKIE_SECRET` | segredo estável gerado pelo Render, pelo menos 32 caracteres |
 | `PUBLIC_APP_ORIGIN` | origem HTTPS final do frontend Cofrin |
 | `PUBLIC_API_ORIGIN` | a mesma origem do frontend, para mídia pelo proxy |
 | `ALLOWED_ORIGINS` | a mesma origem do frontend, sem barra final |
@@ -58,6 +62,6 @@ Excluir os serviços antigos do Elo Social somente após validar o Cofrin e conf
 
 A API gratuita pode suspender por inatividade e demorar na primeira requisição. Não adicionar recursos pagos nem cartão para esta prévia. Conferir os limites vigentes nas telas dos provedores antes de criar recursos.
 
-Recuperação de senha depende de `PASSWORD_RESET_WEBHOOK_URL`; sem um serviço de entrega validado, ela não está disponível em produção. Notificações usam o fluxo síncrono atual.
+Confirmação de e-mail e recuperação de senha usam Supabase Auth. Adicione as URLs exatas de callback do frontend à lista permitida no painel, preservando o Site URL e as URLs do Integriscale. Confira [supabase-auth.md](supabase-auth.md), incluindo os limites de entrega de e-mail e a configuração SMTP. Notificações usam o fluxo síncrono atual.
 
 O adapter de arquivo continua disponível para uso local. Uma futura publicação persistente exige armazenamento apropriado, backups e nova decisão de infraestrutura; apontar `DATABASE_FILE` para uma pasta temporária não torna os dados persistentes.
