@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import request from "supertest";
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { mockDatabase } from "../src/data/mockDatabase.js";
 import { SEED_USER_IDS } from "../src/data/seedIds.js";
@@ -198,6 +198,18 @@ describe("authorization, profile, and password reset", () => {
     const expiredToken = expired.body.data.developmentResetToken as string;
     mockDatabase.passwordResetTokens.find((item) => !item.usedAt)!.expiresAt = new Date(Date.now() - 1_000).toISOString();
     expect((await request(app).post("/api/auth/reset-password").send({ token: expiredToken, newPassword: "senha expirada segura" })).status).toBe(400);
+  });
+
+  it("does not reveal which e-mails exist when reset delivery is not configured", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("PASSWORD_RESET_WEBHOOK_URL", "");
+    try {
+      const ask = (email: string) => request(app).post("/api/auth/forgot-password").set("Origin", "http://localhost:5173").send({ email });
+      const [existing, unknown] = [await ask("joao@cofrin.app"), await ask("ninguem@example.com")];
+      expect(existing.status).toBe(503); expect(unknown.status).toBe(503);
+      expect(existing.body).toEqual(unknown.body);
+      expect(mockDatabase.passwordResetTokens.filter((item) => item.userId === SEED_USER_IDS.joao)).toHaveLength(snapshot.passwordResetTokens.filter((item) => item.userId === SEED_USER_IDS.joao).length);
+    } finally { vi.unstubAllEnvs(); }
   });
 });
 

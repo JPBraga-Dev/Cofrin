@@ -237,6 +237,7 @@ export interface PasswordResetToken {
 }
 export type AuditEventType =
   | "REGISTER_SUCCESS"
+  | "EMAIL_CONFIRMED"
   | "LOGIN_SUCCESS"
   | "LOGIN_FAILED"
   | "LOGOUT"

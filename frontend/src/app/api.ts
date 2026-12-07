@@ -69,10 +69,15 @@ const body = (data: unknown) => JSON.stringify(data);
 export const api = {
   authMe: () => request<Profile>("/auth/me"),
   login: (email: string, password: string) => request<Profile>("/auth/login", { method: "POST", body: body({ email, password }) }),
-  register: (data: { displayName: string; username: string; email: string; password: string }) => request<Profile>("/auth/register", { method: "POST", body: body(data) }),
+  register: (data: { displayName: string; username: string; email: string; password: string }) =>
+    request<Profile | { confirmationRequired: true; message: string }>("/auth/register", { method: "POST", body: body(data) }),
+  confirmEmail: (tokenHash: string, type: "email" | "signup") => request<Profile>("/auth/confirm", { method: "POST", body: body({ tokenHash, type }) }),
+  resendConfirmation: (email: string) => request<{ message: string }>("/auth/resend-confirmation", { method: "POST", body: body({ email }) }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   forgotPassword: (email: string) => request<{ message: string }>("/auth/forgot-password", { method: "POST", body: body({ email }) }),
-  resetPassword: (token: string, newPassword: string) => request<void>("/auth/reset-password", { method: "POST", body: body({ token, newPassword }) }),
+  /** `token`: link token; `accessToken`: recovery session from Supabase's default e-mail link. */
+  resetPassword: (credential: { token: string } | { accessToken: string }, newPassword: string) => request<void>("/auth/reset-password", { method: "POST", body: body({ ...credential, newPassword }) }),
+  adoptSession: (accessToken: string, refreshToken: string) => request<Profile>("/auth/session", { method: "POST", body: body({ accessToken, refreshToken }) }),
   changePassword: (currentPassword: string, newPassword: string) => request<void>("/auth/change-password", { method: "POST", body: body({ currentPassword, newPassword }) }),
   listSessions: () => request<AuthSession[]>("/auth/sessions"),
   revokeOtherSessions: () => request<void>("/auth/sessions/others", { method: "DELETE" }),

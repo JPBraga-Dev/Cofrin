@@ -58,6 +58,6 @@ Excluir os serviços antigos do Elo Social somente após validar o Cofrin e conf
 
 A API gratuita pode suspender por inatividade e demorar na primeira requisição. Não adicionar recursos pagos nem cartão para esta prévia. Conferir os limites vigentes nas telas dos provedores antes de criar recursos.
 
-Recuperação de senha depende de `PASSWORD_RESET_WEBHOOK_URL`; sem um serviço de entrega validado, ela não está disponível em produção. Notificações usam o fluxo síncrono atual.
+A autenticação usa o Supabase Auth (`AUTH_PROVIDER=supabase`): configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` no Render e siga `docs/supabase-auth.md` (Site URL, Redirect URLs, modelos de e-mail e SMTP). Sem essas variáveis a API não inicia. As contas ficam no Supabase e sobrevivem aos reinícios; perfis são recriados no próximo acesso, mas finanças da prévia continuam temporárias. Notificações usam o fluxo síncrono atual.
 
 O adapter de arquivo continua disponível para uso local. Uma futura publicação persistente exige armazenamento apropriado, backups e nova decisão de infraestrutura; apontar `DATABASE_FILE` para uma pasta temporária não torna os dados persistentes.

@@ -1,51 +1,78 @@
 import type { Request, Response } from "express";
-import { sessionRepository } from "../repositories/security.js";
-import { changePassword, forgotPassword, login, logout, register, resetPassword, safeIdentity } from "../services/authService.js";
-import { audit, pseudonymize } from "../services/auditService.js";
-import { cookieOptions, SESSION_COOKIE } from "../services/sessionService.js";
-import { forgotPasswordSchema, loginSchema, passwordChangeSchema, registerSchema, resetPasswordSchema } from "../core/authSchemas.js";
+import { safeIdentity } from "../services/authService.js";
+import { authProvider, type AuthCookies } from "../services/authProvider.js";
+import { pseudonymize } from "../services/auditService.js";
+import { cookieOptions } from "../services/sessionService.js";
+import { adoptSessionSchema, confirmEmailSchema, forgotPasswordSchema, loginSchema, passwordChangeSchema, registerSchema, resendConfirmationSchema, resetPasswordSchema } from "../core/authSchemas.js";
 
 const metadata = (req: Request) => ({ ip: pseudonymize(req.ip || req.socket.remoteAddress || "unknown"), userAgent: req.get("user-agent") });
-const setSessionCookie = (res: Response, token: string) => res.cookie(SESSION_COOKIE, token, cookieOptions());
+const setCookies = (res: Response, cookies: AuthCookies) => {
+  for (const [name, value] of Object.entries(cookies)) res.cookie(name, value, cookieOptions());
+};
+const clearCookies = (res: Response) => {
+  for (const name of authProvider().cookieNames) res.clearCookie(name, { ...cookieOptions(), maxAge: undefined });
+};
+const CONFIRMATION_MESSAGE = "Enviamos um link de confirmação para o seu e-mail. Abra-o para ativar a conta.";
+const RESET_MESSAGE = "Se existir uma conta com esse e-mail, enviaremos instruções.";
 
 export async function registerAccount(req: Request, res: Response) {
-  const result = await register(registerSchema.parse(req.body), metadata(req));
-  setSessionCookie(res, result.token);
+  const result = await authProvider().register(registerSchema.parse(req.body), metadata(req));
+  if ("confirmationRequired" in result) {
+    res.status(202).json({ data: { confirmationRequired: true, message: CONFIRMATION_MESSAGE } });
+    return;
+  }
+  setCookies(res, result.cookies);
   res.status(201).json({ data: result.identity });
 }
 export async function loginAccount(req: Request, res: Response) {
-  const result = await login(loginSchema.parse(req.body), metadata(req));
-  setSessionCookie(res, result.token);
+  const result = await authProvider().login(loginSchema.parse(req.body), metadata(req));
+  setCookies(res, result.cookies);
   res.json({ data: result.identity });
+}
+export async function confirmEmail(req: Request, res: Response) {
+  const { tokenHash, type } = confirmEmailSchema.parse(req.body);
+  const result = await authProvider().confirmEmail(tokenHash, type);
+  setCookies(res, result.cookies);
+  res.json({ data: result.identity });
+}
+export async function adoptSession(req: Request, res: Response) {
+  const { accessToken, refreshToken } = adoptSessionSchema.parse(req.body);
+  const result = await authProvider().adoptSession(accessToken, refreshToken);
+  setCookies(res, result.cookies);
+  res.json({ data: result.identity });
+}
+export async function resendConfirmation(req: Request, res: Response) {
+  const { email } = resendConfirmationSchema.parse(req.body);
+  await authProvider().resendConfirmation(email);
+  res.json({ data: { message: CONFIRMATION_MESSAGE } });
 }
 export async function me(req: Request, res: Response) { res.json({ data: await safeIdentity(req.auth!.user.id, true) }); }
 export async function logoutAccount(req: Request, res: Response) {
-  await logout(req.auth!.session.id, req.auth!.user.id);
-  res.clearCookie(SESSION_COOKIE, { ...cookieOptions(), maxAge: undefined });
+  await authProvider().logout(req.auth!);
+  clearCookies(res);
   res.status(204).send();
 }
 export async function changeAccountPassword(req: Request, res: Response) {
   const value = passwordChangeSchema.parse(req.body);
-  const result = await changePassword(req.auth!.user.id, req.auth!.session.id, value.currentPassword, value.newPassword, metadata(req));
-  setSessionCookie(res, result.token);
+  const cookies = await authProvider().changePassword(req.auth!, value.currentPassword, value.newPassword, metadata(req));
+  if (cookies) setCookies(res, cookies);
   res.status(204).send();
 }
 export async function requestPasswordReset(req: Request, res: Response) {
   const { email } = forgotPasswordSchema.parse(req.body);
-  const token = await forgotPassword(email);
-  res.json({ data: { message: "Se existir uma conta com esse e-mail, enviaremos instruções.", ...(process.env.NODE_ENV === "test" && token ? { developmentResetToken: token } : {}) } });
+  const token = await authProvider().forgotPassword(email);
+  res.json({ data: { message: RESET_MESSAGE, ...(process.env.NODE_ENV === "test" && token ? { developmentResetToken: token } : {}) } });
 }
 export async function completePasswordReset(req: Request, res: Response) {
   const value = resetPasswordSchema.parse(req.body);
-  await resetPassword(value.token, value.newPassword);
+  if (value.accessToken) await authProvider().resetPasswordWithRecoverySession(value.accessToken, value.newPassword);
+  else await authProvider().resetPassword(value.token!, value.newPassword);
   res.status(204).send();
 }
 export async function listSessions(req: Request, res: Response) {
-  const sessions = await sessionRepository.listByUserId(req.auth!.user.id);
-  res.json({ data: sessions.filter((session) => !session.revokedAt && Date.parse(session.expiresAt) > Date.now()).map((session) => ({ id: session.id, createdAt: session.createdAt, expiresAt: session.expiresAt, lastSeenAt: session.lastSeenAt, userAgent: session.userAgentMetadata, current: session.id === req.auth!.session.id })) });
+  res.json({ data: await authProvider().listSessions(req.auth!) });
 }
 export async function revokeOtherSessions(req: Request, res: Response) {
-  await sessionRepository.revokeAllByUserId(req.auth!.user.id, req.auth!.session.id);
-  audit("SESSION_REVOKED", req.auth!.user.id, { exceptCurrent: true });
+  await authProvider().revokeOtherSessions(req.auth!);
   res.status(204).send();
 }

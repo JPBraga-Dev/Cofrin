@@ -15,6 +15,9 @@ api.post("/auth/register", rateLimit("register", 4, 15 * 60_000), h(auth.registe
 api.post("/auth/login", rateLimit("login-minute", 5, 60_000), rateLimit("login-window", 20, 15 * 60_000), h(auth.loginAccount));
 api.post("/auth/forgot-password", rateLimit("forgot-password", 4, 15 * 60_000), h(auth.requestPasswordReset));
 api.post("/auth/reset-password", rateLimit("reset-password", 6, 15 * 60_000), h(auth.completePasswordReset));
+api.post("/auth/confirm", rateLimit("confirm-email", 10, 15 * 60_000), h(auth.confirmEmail));
+api.post("/auth/session", rateLimit("adopt-session", 10, 15 * 60_000), h(auth.adoptSession));
+api.post("/auth/resend-confirmation", rateLimit("resend-confirmation", 3, 15 * 60_000), h(auth.resendConfirmation));
 api.get("/profiles/username-availability", rateLimit("username-check", 30, 60_000), optionalAuth, h(c.usernameAvailability));
 
 api.use(requireAuth);

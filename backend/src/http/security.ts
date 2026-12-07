@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { AppError } from "../core/appError.js";
-import { authenticateSession, SESSION_COOKIE } from "../services/sessionService.js";
+import { authProvider } from "../services/authProvider.js";
+import { cookieOptions } from "../services/sessionService.js";
 
 export const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -50,18 +51,26 @@ export const csrfOriginProtection: RequestHandler = (req, _res, next) => {
   next();
 };
 
-export const requireAuth: RequestHandler = async (req, _res, next) => {
+async function authenticate(req: Request, res: Response) {
+  const authenticated = await authProvider().authenticate(req.cookies ?? {});
+  if (!authenticated) return null;
+  // The provider refreshed an expired session: hand the browser its new cookies.
+  for (const [name, value] of Object.entries(authenticated.cookies ?? {})) res.cookie(name, value, cookieOptions());
+  return { user: authenticated.user, session: authenticated.session };
+}
+
+export const requireAuth: RequestHandler = async (req, res, next) => {
   try {
-    const authenticated = await authenticateSession(req.cookies?.[SESSION_COOKIE]);
+    const authenticated = await authenticate(req, res);
     if (!authenticated) throw new AppError(401, "SESSION_EXPIRED", "Sua sessão expirou. Entre novamente.");
     req.auth = authenticated;
     next();
   } catch (cause) { next(cause); }
 };
 
-export const optionalAuth: RequestHandler = async (req, _res, next) => {
+export const optionalAuth: RequestHandler = async (req, res, next) => {
   try {
-    const authenticated = await authenticateSession(req.cookies?.[SESSION_COOKIE]);
+    const authenticated = await authenticate(req, res);
     if (authenticated) req.auth = authenticated;
     next();
   } catch (cause) { next(cause); }

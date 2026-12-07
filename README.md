@@ -9,9 +9,9 @@ O produto roda com React e uma API Express, sem usuários ou valores de demonstr
 ## Stack e arquitetura
 
 - Frontend: React 18, TypeScript, Vite, React Router, Framer Motion, Lucide, Recharts e Zod.
-- Backend: Node.js, Express 5, TypeScript, Zod, Argon2id, Sharp e Vitest.
+- Backend: Node.js, Express 5, TypeScript, Zod, Supabase Auth, Sharp e Vitest.
 - Fluxo: rota → controller → service → repository.
-- Autenticação: própria do Cofrin, com cookie `HttpOnly`, sessão revogável, validade absoluta de 7 dias e inatividade máxima de 24 horas.
+- Autenticação: Supabase Auth intermediado pelo backend, com confirmação de e-mail e tokens em cookies `HttpOnly` (veja `docs/supabase-auth.md`). A autenticação própria (Argon2id, sessão revogável) continua disponível com `AUTH_PROVIDER=local` para testes e uso offline.
 - Dinheiro: regras executadas em centavos inteiros; valores decimais existem apenas nas bordas da API e da interface.
 
 ## Onde encontrar cada coisa
@@ -35,6 +35,8 @@ Abra [http://localhost:5173](http://localhost:5173). A API responde em [http://l
 
 Crie sua conta em `/register`. Não existe acesso de demonstração habilitado por padrão. Os testes usam fixtures isoladas; para demonstração local explícita, use `SEED_DEMO_DATA=true` sem `DATABASE_FILE`, fora de produção. Não reutilize fixtures em uma base de teste do grupo.
 
+Sem o `backend/.env`, os dados ficam só em memória e somem a cada reinício do backend (o modo dev reinicia ao salvar arquivos); o servidor avisa no terminal quando isso acontece. Fora de produção não há envio de e-mail: o link de "Esqueci minha senha" é exibido no terminal do backend.
+
 Se uma porta estiver ocupada, encerre o processo anterior antes de iniciar outra instância. Não abra uma segunda cópia do backend na porta 3001.
 
 ## Variáveis de ambiente
@@ -52,13 +54,14 @@ Backend:
 - `ALLOWED_ORIGINS`: origens CORS separadas por vírgula.
 - `PUBLIC_APP_ORIGIN`: origem usada em links de recuperação.
 - `PUBLIC_API_ORIGIN`: origem usada nas URLs de avatar e capa.
-- `PASSWORD_RESET_WEBHOOK_URL`: endpoint obrigatório para entrega de recuperação em produção.
+- `AUTH_PROVIDER`: `supabase` (padrão do Render) ou `local` (padrão local e dos testes).
+- `PASSWORD_RESET_WEBHOOK_URL`: entrega de recuperação em produção, apenas com `AUTH_PROVIDER=local`; com Supabase, os e-mails saem pelo próprio Supabase.
 - `DATA_SOURCE`: `file` para persistência local; `memory` para a prévia gratuita; `mock` somente em execução local descartável.
 - `DATABASE_FILE`: caminho do arquivo persistente; omitir na prévia gratuita.
 - `TEMPORARY_PREVIEW`: `true` permite a publicação descartável em memória, sem disco.
 - `MEDIA_STORAGE_PATH`: diretório persistente de avatar e capa.
 - `SEED_DEMO_DATA`: padrão `false`; `true` é recusado em produção.
-- `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: reservadas ao backend; nunca use a service role no Vite.
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`: exigidas com `AUTH_PROVIDER=supabase`; ficam só no backend. Nunca use a service role no Vite.
 
 Frontend:
 
@@ -71,7 +74,7 @@ Siga `docs/deployment.md`. O repositório contém o Blueprint `render.yaml` e a 
 
 ## Rotas
 
-Públicas: `/login`, `/register`, `/forgot-password` e `/reset-password`.
+Públicas: `/login`, `/register`, `/forgot-password`, `/reset-password` e `/auth/confirm`.
 
 Autenticadas: `/dashboard`, `/transactions`, `/calendar`, `/cards`, `/piggy-banks`, `/piggy-banks/:id`, `/groups`, `/groups/:id`, `/budgets`, `/budgets/:id`, `/reports`, `/social`, `/profile`, `/u/:username` e `/settings`.
 
@@ -86,7 +89,7 @@ Autenticadas: `/dashboard`, `/transactions`, `/calendar`, `/cards`, `/piggy-bank
 
 ## Segurança e mídia
 
-Senhas usam Argon2id. Cookies são `HttpOnly`, `SameSite=Lax` e `Secure` em produção. Recuperação usa tokens de uso único com expiração de 20 minutos; em produção o token só é enviado pelo notificador configurado. O rate limiter em memória é adequado ao modo local e deve ser trocado por armazenamento compartilhado antes de escalar horizontalmente.
+Com Supabase Auth, senhas, confirmação de e-mail e recuperação ficam no Supabase; o backend mantém os tokens em cookies e responde igual exista ou não uma conta. No modo local, senhas usam Argon2id e a recuperação usa tokens de uso único com expiração de 20 minutos. Cookies são `HttpOnly`, `SameSite=Lax` e `Secure` em produção. O rate limiter em memória é adequado ao modo local e deve ser trocado por armazenamento compartilhado antes de escalar horizontalmente.
 
 Avatar e capa são tratados como mídia pública do perfil. Upload e remoção passam pelo backend, com validação e compensação atômica. Nenhum e-mail ou dado financeiro faz parte do caminho público da imagem.
 
@@ -111,4 +114,4 @@ O comando gera `cofrin-source.zip` somente com fontes, configurações, document
 
 ## Banco futuro
 
-`supabase/schema.sql` é o contrato canônico para uma instalação nova: autenticação própria, valores `bigint` em centavos, mídia versionada, RLS por usuário/membro, razão de grupo, mensagens e pagamentos de fatura. Veja `supabase/README.md` antes de implementar os adapters.
+`supabase/schema.sql` é o contrato canônico para uma instalação nova (a autenticação passou para o Supabase Auth; veja `supabase/README.md`): valores `bigint` em centavos, mídia versionada, RLS por usuário/membro, razão de grupo, mensagens e pagamentos de fatura. Veja `supabase/README.md` antes de implementar os adapters.

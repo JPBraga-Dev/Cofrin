@@ -4,7 +4,7 @@ O arquivo `schema.sql` é o contrato canônico para uma base nova. A aplicação
 
 ## Autoridade de autenticação
 
-O Cofrin possui autenticação própria no backend. `users`, `sessions` e `password_reset_tokens` são a fonte de verdade; não existe dependência de `auth.users`. Em cada transação autenticada, o futuro adapter deve executar `SET LOCAL app.user_id = '<uuid>'`. A role do aplicativo não pode possuir `BYPASSRLS`. Chaves administrativas ficam exclusivamente no backend.
+Desde dezembro de 2026, por exigência da disciplina (o Supabase é a ferramenta adotada em aula), credenciais, confirmação de e-mail, sessões e recuperação de senha ficam no **Supabase Auth**, sempre intermediado pelo backend (`docs/supabase-auth.md`). O `id` do usuário no Cofrin é o mesmo de `auth.users`. No adapter relacional, `users` deve referenciar `auth.users(id)` e dispensar `password_hash`; `sessions` e `password_reset_tokens` só valem para `AUTH_PROVIDER=local`. O `schema.sql` ainda descreve o modelo anterior e precisa dessa revisão antes de ser aplicado. Em cada transação autenticada, o futuro adapter deve executar `SET LOCAL app.user_id = '<uuid>'`. A role do aplicativo não pode possuir `BYPASSRLS`. Chaves administrativas ficam exclusivamente no backend.
 
 ## Dinheiro
 

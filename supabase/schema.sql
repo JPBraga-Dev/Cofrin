@@ -1,5 +1,6 @@
 -- Cofrin canonical PostgreSQL contract (fresh databases).
--- Authentication is owned by the Cofrin API, not Supabase Auth. Every monetary
+-- Authentication moved to Supabase Auth (see supabase/README.md): users, sessions and
+-- password_reset_tokens below still describe the earlier model and must be revised. Every monetary
 -- value is persisted as integer cents; adapters convert only at the API boundary.
 create extension if not exists "pgcrypto";
 

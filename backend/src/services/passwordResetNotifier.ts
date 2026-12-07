@@ -16,8 +16,9 @@ export const developmentPasswordResetOutbox: PasswordResetNotification[] = [];
 class DevelopmentPasswordResetNotifier implements PasswordResetNotifier {
   async send(notification: PasswordResetNotification) {
     developmentPasswordResetOutbox.push(notification);
-    if (process.env.NODE_ENV === "development")
-      console.info(JSON.stringify({ event: "password-reset-ready", resetUrl: notification.resetUrl }));
+    // Local runs have no e-mail delivery: print the link so the flow can be completed.
+    if (process.env.NODE_ENV !== "test")
+      console.info(`[recuperação de senha] Abra para redefinir: ${notification.resetUrl}`);
   }
 }
 
@@ -37,6 +38,6 @@ class WebhookPasswordResetNotifier implements PasswordResetNotifier {
 export function passwordResetNotifier(): PasswordResetNotifier {
   if (process.env.NODE_ENV !== "production") return new DevelopmentPasswordResetNotifier();
   const endpoint = process.env.PASSWORD_RESET_WEBHOOK_URL;
-  if (!endpoint) throw new AppError(503, "PASSWORD_RESET_NOTIFIER_MISSING", "O envio de recuperação de senha não está configurado.");
+  if (!endpoint) throw new AppError(503, "PASSWORD_RESET_NOTIFIER_MISSING", "A recuperação de senha ainda não está disponível nesta versão. Fale com o administrador do Cofrin.");
   return new WebhookPasswordResetNotifier(endpoint);
 }

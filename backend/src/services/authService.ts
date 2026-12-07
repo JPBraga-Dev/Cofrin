@@ -100,6 +100,9 @@ export async function changePassword(userId: string, sessionId: string, currentP
 }
 
 export async function forgotPassword(email: string) {
+  // Resolve the notifier before looking up the account, so an unconfigured
+  // environment answers the same way whether or not the e-mail is registered.
+  const notifier = passwordResetNotifier();
   const user = await userRepository.findByNormalizedEmail(normalizeEmail(email));
   if (!user) return undefined;
   const token = randomBytes(32).toString("base64url");
@@ -107,7 +110,7 @@ export async function forgotPassword(email: string) {
   await passwordResetRepository.create({ id: randomUUID(), userId: user.id, tokenHash: sessionTokenHash(token), createdAt: stamp, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() });
   audit("PASSWORD_RESET_REQUESTED", user.id);
   const publicAppOrigin = process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:5173";
-  await passwordResetNotifier().send({ email: user.emailNormalized, resetUrl: `${publicAppOrigin}/reset-password?token=${encodeURIComponent(token)}`, requestedAt: stamp });
+  await notifier.send({ email: user.emailNormalized, resetUrl: `${publicAppOrigin}/reset-password?token=${encodeURIComponent(token)}`, requestedAt: stamp });
   return token;
 }
 

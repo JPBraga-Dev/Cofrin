@@ -20,7 +20,12 @@ export const profileUpdateSchema = z.object({
 export const usernameCheckSchema = z.object({ username: z.string().min(1).max(31) });
 export const passwordChangeSchema = z.object({ currentPassword: z.string().max(128), newPassword });
 export const forgotPasswordSchema = z.object({ email });
-export const resetPasswordSchema = z.object({ token: z.string().min(40).max(200), newPassword });
+/** `token`: a link token (local provider, or Supabase token_hash). `accessToken`: the recovery session of Supabase's default e-mail link. */
+export const resetPasswordSchema = z.object({ token: z.string().min(40).max(200).optional(), accessToken: z.string().min(20).max(8_192).optional(), newPassword })
+  .refine((value) => Boolean(value.token) !== Boolean(value.accessToken), "Este link é inválido ou expirou.");
+export const adoptSessionSchema = z.object({ accessToken: z.string().min(20).max(8_192), refreshToken: z.string().min(1).max(1_024) });
+export const confirmEmailSchema = z.object({ tokenHash: z.string().min(20).max(200), type: z.enum(["email", "signup"]).default("email") });
+export const resendConfirmationSchema = z.object({ email });
 export const sessionIdSchema = z.object({ id: z.string().uuid() });
 
 export type RegisterInput = z.infer<typeof registerSchema>;

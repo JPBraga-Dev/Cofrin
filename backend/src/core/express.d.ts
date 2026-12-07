@@ -1,9 +1,9 @@
-import type { Session, User } from "./types.js";
+import type { AuthContext } from "../services/authProvider.js";
 
 declare global {
   namespace Express {
     interface Request {
-      auth?: { user: User; session: Session };
+      auth?: AuthContext;
     }
   }
 }
