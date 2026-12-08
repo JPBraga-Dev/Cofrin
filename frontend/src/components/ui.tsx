@@ -47,8 +47,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <motion.button
-      whileHover={disabled || loading ? undefined : { y: -1 }}
-      whileTap={disabled || loading ? undefined : { scale: 0.98 }}
+      whileTap={disabled || loading ? undefined : { scale: 0.99 }}
       transition={{ duration: motionTokens.instant, ease: motionTokens.ease }}
       className={`button ${variant} ${className}`}
       disabled={disabled || loading}
@@ -128,12 +127,20 @@ export function MoneyValue({
 }
 export function Progress({
   value,
-  color = "#16a34a",
+  color = "#4A7C59",
 }: {
   value: number;
   color?: string;
 }) {
-  const resolvedColor = color === "#3b82f6" || color === "#4ade80" ? "#16a34a" : color;
+  const paletteMap: Record<string, string> = {
+    "#3b82f6": "#4A7C59",
+    "#4ade80": "#4A7C59",
+    "#16a34a": "#4A7C59",
+    "#ef4444": "#9E3B46",
+    "#dc2626": "#9E3B46",
+    "#f5c451": "#C29B6F",
+  };
+  const resolvedColor = paletteMap[color.toLowerCase()] ?? color;
   return (
     <div className="progress" aria-label={`${Math.round(value)}% concluído`}>
       <motion.i
@@ -153,6 +160,43 @@ export function Badge({
   tone?: "green" | "red" | "pink" | "gold" | "neutral";
 }) {
   return <span className={`badge ${tone}`}>{children}</span>;
+}
+const categoryMeta: Record<string, { className: string; color: string }> = {
+  trip: { className: "cat-travel", color: "#7A9BB8" },
+  travel: { className: "cat-travel", color: "#7A9BB8" },
+  transport: { className: "cat-travel", color: "#7A9BB8" },
+  housing: { className: "cat-travel", color: "#7A9BB8" },
+  food: { className: "cat-food", color: "#C29B6F" },
+  house: { className: "cat-food", color: "#C29B6F" },
+  event: { className: "cat-food", color: "#C29B6F" },
+  leisure: { className: "cat-leisure", color: "#9B82B0" },
+  subscriptions: { className: "cat-leisure", color: "#9B82B0" },
+  gift: { className: "cat-leisure", color: "#9B82B0" },
+  couple: { className: "cat-leisure", color: "#9B82B0" },
+  education: { className: "cat-education", color: "#6F9E9B" },
+  health: { className: "cat-education", color: "#6F9E9B" },
+  goal: { className: "cat-education", color: "#6F9E9B" },
+  salary: { className: "cat-income", color: "#4A7C59" },
+  freelance: { className: "cat-income", color: "#4A7C59" },
+  bonus: { className: "cat-income", color: "#4A7C59" },
+  reimbursement: { className: "cat-income", color: "#4A7C59" },
+  goals: { className: "cat-income", color: "#4A7C59" },
+  other: { className: "cat-other", color: "#8C929D" },
+};
+export function categoryToneColor(categoryId: string) {
+  return categoryMeta[categoryId.toLowerCase()]?.color ?? "#8C929D";
+}
+export function CategoryBadge({
+  categoryId,
+  label,
+  className = "",
+}: {
+  categoryId: string;
+  label: string;
+  className?: string;
+}) {
+  const toneClass = categoryMeta[categoryId.toLowerCase()]?.className ?? "cat-other";
+  return <span className={`category-badge ${toneClass} ${className}`.trim()}>{label}</span>;
 }
 export function PageHeader({
   eyebrow,
@@ -299,16 +343,21 @@ export function EmptyState({
   title,
   detail,
   icon: Icon = CircleDashed,
+  action,
 }: {
   title: string;
   detail: string;
   icon?: LucideIcon;
+  action?: ReactNode;
 }) {
   return (
     <div className="empty">
-      <div aria-hidden="true"><Icon size={22} strokeWidth={1.6} /></div>
+      <div className="empty-icon" aria-hidden="true">
+        <Icon size={24} strokeWidth={1.5} />
+      </div>
       <strong>{title}</strong>
       <p>{detail}</p>
+      {action && <div className="empty-action">{action}</div>}
     </div>
   );
 }

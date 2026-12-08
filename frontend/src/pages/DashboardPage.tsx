@@ -31,6 +31,7 @@ import {
   MoneyValue,
   PageHeader,
   Progress,
+  categoryToneColor,
 } from "../components/ui";
 import { dashboardEntrance, motionTokens } from "../components/motion";
 import { useAppData } from "../app/data";
@@ -52,7 +53,6 @@ import {
   spendingByCategory,
 } from "../app/selectors";
 
-const categoryColors = ["#3b82f6", "#d4a72c", "#dc2626", "#71717a"];
 const formatMonth = (value: string) =>
   new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
     new Date(`${value}-01T12:00:00`),
@@ -243,7 +243,7 @@ export function DashboardPage() {
         <SummaryReveal delay={0.03} className="balance-summary-reveal">
           <Card className="balance-card dashboard-balance">
             <div className="summary-label balance-kicker">
-              <Wallet size={19} strokeWidth={1.8} />
+              <Wallet size={18} strokeWidth={1.5} />
               <span>Saldo disponível</span>
             </div>
             <MoneyValue
@@ -266,7 +266,7 @@ export function DashboardPage() {
             <Card className="stat-card income-stat">
               <div className="summary-label stat-label">
                 <span>Receitas</span>
-                <ArrowUpRight size={19} strokeWidth={1.8} />
+                <ArrowUpRight size={18} strokeWidth={1.5} />
               </div>
               <MoneyValue amount={income} type="income" hidden={hidden} />
               <small>
@@ -279,7 +279,7 @@ export function DashboardPage() {
             <Card className="stat-card expense-stat">
               <div className="summary-label stat-label">
                 <span>Despesas</span>
-                <ArrowDownRight size={19} strokeWidth={1.8} />
+                <ArrowDownRight size={18} strokeWidth={1.5} />
               </div>
               <MoneyValue amount={expenses} type="expense" hidden={hidden} />
               <small>
@@ -294,7 +294,7 @@ export function DashboardPage() {
             >
               <div className="summary-label stat-label">
                 <span>Comprometido</span>
-                <CalendarClock size={19} strokeWidth={1.8} />
+                <CalendarClock size={18} strokeWidth={1.5} />
               </div>
               <MoneyValue amount={committed} hidden={hidden} />
               <small>Contas pendentes ou atrasadas neste mês.</small>
@@ -321,34 +321,35 @@ export function DashboardPage() {
                     dataKey="day"
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fill: "#8d8d94", fontSize: 11 }}
+                    tick={{ fill: "#9CA3AF", fontSize: 11 }}
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fill: "#8d8d94", fontSize: 10 }}
+                    tick={{ fill: "#9CA3AF", fontSize: 10 }}
                     width={40}
                   />
                   <Tooltip
-                    cursor={{ fill: "#202023" }}
+                    cursor={{ fill: "#23262E" }}
                     contentStyle={{
-                      background: "#171719",
-                      border: "1px solid #39393e",
-                      borderRadius: 10,
+                      background: "#1A1C21",
+                      border: "1px solid #2A2D35",
+                      borderRadius: 2,
+                      color: "#F3F4F6",
                     }}
                     formatter={(value: number) => formatCurrency(value, hidden)}
                   />
                   <Bar
                     dataKey="income"
                     name="Receitas"
-                    fill="#16a34a"
-                    radius={[4, 4, 0, 0]}
+                    fill="#4A7C59"
+                    radius={[0, 0, 0, 0]}
                   />
                   <Bar
                     dataKey="expense"
                     name="Despesas"
-                    fill="#dc2626"
-                    radius={[4, 4, 0, 0]}
+                    fill="#9E3B46"
+                    radius={[0, 0, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -378,18 +379,19 @@ export function DashboardPage() {
                         outerRadius={66}
                         stroke="none"
                       >
-                        {categories.map((item, index) => (
+                        {categories.map((item) => (
                           <Cell
                             key={item.categoryId}
-                            fill={categoryColors[index]}
+                            fill={categoryToneColor(item.categoryId)}
                           />
                         ))}
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          background: "#171719",
-                          border: "1px solid #39393e",
-                          borderRadius: 10,
+                          background: "#1A1C21",
+                          border: "1px solid #2A2D35",
+                          borderRadius: 2,
+                          color: "#F3F4F6",
                         }}
                         formatter={(value: number) =>
                           formatCurrency(value, hidden)
@@ -399,11 +401,11 @@ export function DashboardPage() {
                   </ResponsiveContainer>
                 </div>
                 <div className="category-list">
-                  {categories.map((item, index) => (
+                  {categories.map((item) => (
                     <div className="category-row" key={item.categoryId}>
                       <i
                         className="dot"
-                        style={{ background: categoryColors[index] }}
+                        style={{ background: categoryToneColor(item.categoryId) }}
                       />
                       <span>{item.name}</span>
                       <small>{percent(item.amount, totalCategorySpend)}%</small>
@@ -484,7 +486,7 @@ export function DashboardPage() {
             budgetItems.map((item) => {
               const usage = percent(item.currentAmount, item.limitAmount);
               const color =
-                usage >= 100 ? "#ef4444" : usage >= 80 ? "#f5c451" : "#3b82f6";
+                usage >= 100 ? "#9E3B46" : usage >= 80 ? "#C29B6F" : "#4A7C59";
               const status =
                 usage >= 100 ? "Excedido" : usage >= 80 ? "Atenção" : "Seguro";
               return (
@@ -568,7 +570,7 @@ export function DashboardPage() {
                     <Progress
                       value={percent(item.currentAmount, item.targetAmount)}
                       color={
-                        item.status === "COMPLETED" ? "#f5c451" : "#3b82f6"
+                        item.status === "COMPLETED" ? "#C29B6F" : "#4A7C59"
                       }
                     />
                     {item.currentAmount > item.targetAmount && (
@@ -682,7 +684,9 @@ export function DashboardPage() {
                   )
                 }
               >
-                <span className="transaction-icon">
+                <span
+                  className={`transaction-icon ${item.type === "INCOME" ? "income" : item.type === "EXPENSE" ? "expense" : ""}`}
+                >
                   {item.type === "INCOME" ? (
                     <ArrowUpRight size={15} />
                   ) : item.type === "EXPENSE" ? (

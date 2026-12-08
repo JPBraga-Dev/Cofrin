@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CalendarDays, Check, Download, KeyRound, LogOut, MonitorSmartphone, Plus, Target, WalletCards } from "lucide-react";
 import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Button, Card, ChoiceCard, CurrencyInput, Drawer, DrawerFooter, DrawerHeader, EmptyState, FormHint, FormSection, MoneyValue, PageHeader, PasswordInput, Progress } from "../components/ui";
+import { Badge, Button, Card, CategoryBadge, ChoiceCard, CurrencyInput, Drawer, DrawerFooter, DrawerHeader, EmptyState, FormHint, FormSection, MoneyValue, PageHeader, PasswordInput, Progress, categoryToneColor } from "../components/ui";
 import { useAppData } from "../app/data";
 import { useAuth } from "../app/auth";
 import { ApiError } from "../app/api";
@@ -121,7 +121,7 @@ export function EnhancedCards() {
                 </div>
                 <Progress
                   value={percent(invoice.usedLimit, card.limit)}
-                  color="#f5c451"
+                  color="#C29B6F"
                 />
               </Card>
             );
@@ -381,52 +381,69 @@ export function EnhancedBudgets() {
           </Button>
         }
       />
-      <div className="budget-grid">
-        {budgets.map((item) => {
-          const spent = budgetSpent(item, transactions);
-          const status = budgetStatus(spent, item.limitAmount);
-          const tone =
-            status === "ultrapassado"
-              ? "red"
-              : status === "em alerta"
-                ? "gold"
-                : "green";
-          return (
-            <button
-              type="button"
-              onClick={() => navigate(`/budgets/${item.id}`)}
-              className={`budget-card ${highlightId === item.id ? "item-highlight" : ""}`}
-              key={item.id}
-            >
-              <div className="budget-card-heading"><h2>{categoryName(item.categoryId)}</h2><Badge tone={tone}>{status}</Badge></div>
-              <div className="budget-values">
-                <MoneyValue amount={spent} hidden={hidden} />
-                <span>de {formatCurrency(item.limitAmount, hidden)}</span>
-              </div>
-              <Progress
-                value={percent(spent, item.limitAmount)}
-                color={
-                  tone === "red"
-                    ? "#dc2626"
-                    : tone === "gold"
-                      ? "#f5c451"
-                      : "#16a34a"
-                }
-              />
-              <small>
-                {formatCurrency(
-                  Math.abs(item.limitAmount - spent),
-                  hidden,
-                )}{" "}
-                {spent > item.limitAmount
-                  ? "acima do limite"
-                  : "restante"}
-              </small>
-              <span className="budget-used">{percent(spent, item.limitAmount)}% utilizado</span>
-            </button>
-          );
-        })}
-      </div>
+      {budgets.length ? (
+        <div className="budget-grid">
+          {budgets.map((item) => {
+            const spent = budgetSpent(item, transactions);
+            const status = budgetStatus(spent, item.limitAmount);
+            const tone =
+              status === "ultrapassado"
+                ? "red"
+                : status === "em alerta"
+                  ? "gold"
+                  : "green";
+            return (
+              <button
+                type="button"
+                onClick={() => navigate(`/budgets/${item.id}`)}
+                className={`budget-card ${highlightId === item.id ? "item-highlight" : ""}`}
+                key={item.id}
+              >
+                <div className="budget-card-heading">
+                  <CategoryBadge categoryId={item.categoryId} label={categoryName(item.categoryId)} />
+                  <Badge tone={tone}>{status}</Badge>
+                </div>
+                <div className="budget-values">
+                  <MoneyValue amount={spent} hidden={hidden} />
+                  <span>de {formatCurrency(item.limitAmount, hidden)}</span>
+                </div>
+                <Progress
+                  value={percent(spent, item.limitAmount)}
+                  color={
+                    tone === "red"
+                      ? "#9E3B46"
+                      : tone === "gold"
+                        ? "#C29B6F"
+                        : "#4A7C59"
+                  }
+                />
+                <small>
+                  {formatCurrency(
+                    Math.abs(item.limitAmount - spent),
+                    hidden,
+                  )}{" "}
+                  {spent > item.limitAmount
+                    ? "acima do limite"
+                    : "restante"}
+                </small>
+                <span className="budget-used">{percent(spent, item.limitAmount)}% utilizado</span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={WalletCards}
+          title="Nenhum orçamento definido"
+          detail="Defina limites mensais por categoria para acompanhar seus gastos com precisão."
+          action={
+            <Button onClick={() => setOpen(true)}>
+              <Plus size={16} />
+              Novo orçamento
+            </Button>
+          }
+        />
+      )}
       <Drawer open={open} onClose={() => setOpen(false)}>
         <DrawerHeader
           eyebrow="Planejamento mensal"
@@ -553,7 +570,7 @@ export function EnhancedBudgetDetail() {
   return <div className="budget-detail">
     <button className="back-link" onClick={() => navigate("/budgets")}>← Orçamentos</button>
     <div className="detail-hero"><div><p className="eyebrow">Planejamento mensal</p><h1>{categoryName(budget.categoryId)}</h1><p>{monthName}. Controle seus gastos nesta categoria.</p></div><div className="detail-actions"><Badge tone={isExceeded ? "red" : usage >= 80 ? "gold" : "green"}>{status}</Badge><Button variant="secondary" onClick={() => setEditing(true)}>Editar orçamento</Button></div></div>
-    <Card className="budget-hero"><div><span>Limite mensal</span><MoneyValue amount={budget.limitAmount} hidden={hidden} size="large" /></div><div><span>Gasto</span><MoneyValue amount={spent} hidden={hidden} /></div><div><span>{isExceeded ? "Ultrapassado em" : "Disponível"}</span><MoneyValue amount={Math.abs(available)} type={isExceeded ? "expense" : "income"} hidden={hidden} /></div><div><span>Utilizado</span><strong>{usage}%</strong></div><Progress value={usage} color={isExceeded ? "#ef4444" : usage >= 80 ? "#f5c451" : "#3b82f6"} /></Card>
+    <Card className="budget-hero"><div><span>Limite mensal</span><MoneyValue amount={budget.limitAmount} hidden={hidden} size="large" /></div><div><span>Gasto</span><MoneyValue amount={spent} hidden={hidden} /></div><div><span>{isExceeded ? "Ultrapassado em" : "Disponível"}</span><MoneyValue amount={Math.abs(available)} type={isExceeded ? "expense" : "income"} hidden={hidden} /></div><div><span>Utilizado</span><strong>{usage}%</strong></div><Progress value={usage} color={isExceeded ? "#9E3B46" : usage >= 80 ? "#C29B6F" : "#4A7C59"} /></Card>
     <div className="budget-detail-grid"><Card><div className="section-heading"><div><h2>Gastos deste orçamento</h2><p>Despesas de {categoryName(budget.categoryId)} que formam este total.</p></div><Button onClick={() => navigate(`/transactions?new=1&category=${budget.categoryId}&date=${budget.referenceMonth ?? `${today().slice(0, 7)}-01`}`)}><Plus size={15} />Adicionar gasto</Button></div>{expenses.length ? expenses.map((item) => <button className="budget-expense-row" key={item.id} onClick={() => navigate(`/transactions?q=${encodeURIComponent(item.description)}`)}><div><strong>{item.description}</strong><small>{formatDate(item.date)} · {item.paymentMethod}</small></div><MoneyValue amount={item.amount} type="expense" hidden={hidden} size="small" /></button>) : <EmptyState title="Nenhum gasto neste orçamento ainda" detail={`As despesas de ${categoryName(budget.categoryId)} registradas em ${monthName} aparecerão automaticamente aqui.`} />}</Card><Card className="budget-insights"><h2>Resumo do período</h2><div><span>Quantidade de gastos</span><strong>{expenses.length}</strong></div><div><span>Maior gasto</span><MoneyValue amount={largest} hidden={hidden} size="small" /></div><div><span>Média por gasto</span><MoneyValue amount={expenses.length ? spent / expenses.length : 0} hidden={hidden} size="small" /></div><p>O uso é calculado automaticamente pelos lançamentos. Não é necessário informar gastos manualmente.</p></Card></div>
     <Drawer open={editing} onClose={() => setEditing(false)}><DrawerHeader eyebrow="Planejamento mensal" title="Editar orçamento" description="Alterar a categoria, o limite ou o mês recalcula o resumo automaticamente." /><form onSubmit={async (event) => { event.preventDefault(); if (Number(limit) <= 0) return; await updateBudget(budget.id, { categoryId: category, limitAmount: Number(limit), referenceMonth }); setEditing(false); }}><FormSection title="Configuração"><div className="form-field"><label>Categoria</label><select value={category} onChange={(event) => setCategory(event.target.value)}>{["food", "housing", "transport", "health", "subscriptions", "leisure", "education"].map((value) => <option key={value} value={value}>{categoryName(value)}</option>)}</select></div><div className="form-field"><label>Limite mensal</label><CurrencyInput value={limit} onChange={setLimit} /></div><div className="form-field"><label>Mês de referência</label><input type="month" value={referenceMonth} onChange={(event) => setReferenceMonth(event.target.value)} /></div></FormSection><DrawerFooter onCancel={() => setEditing(false)} submitLabel="Salvar alterações" loading={pending.mutation} /></form><Button className="budget-delete" variant="danger" loading={pending.mutation} onClick={async () => { await deleteBudget(budget.id); navigate("/budgets"); }}>Excluir orçamento</Button></Drawer>
   </div>;
@@ -748,22 +765,39 @@ export function EnhancedReports() {
           </div>
           <ResponsiveContainer width="100%" height="82%">
             <AreaChart data={chart}>
-              <XAxis dataKey="month" tick={{ fill: "#a1a1aa", fontSize: 10 }} />
-              <YAxis tick={{ fill: "#a1a1aa", fontSize: 10 }} />
+              <XAxis
+                dataKey="month"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "#9CA3AF", fontSize: 10 }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: "#9CA3AF", fontSize: 10 }}
+              />
               <Tooltip
+                contentStyle={{
+                  background: "#1A1C21",
+                  border: "1px solid #2A2D35",
+                  borderRadius: 2,
+                  color: "#F3F4F6",
+                }}
                 formatter={(value: number) => formatCurrency(value, hidden)}
               />
               <Area
                 type="monotone"
                 dataKey="income"
-                stroke="#16a34a"
-                fill="#16a34a22"
+                name="Receitas"
+                stroke="#4A7C59"
+                fill="rgba(74, 124, 89, 0.14)"
               />
               <Area
                 type="monotone"
                 dataKey="expense"
-                stroke="#dc2626"
-                fill="#dc262622"
+                name="Despesas"
+                stroke="#9E3B46"
+                fill="rgba(158, 59, 70, 0.14)"
               />
             </AreaChart>
           </ResponsiveContainer>
@@ -775,38 +809,54 @@ export function EnhancedReports() {
               <p>Gastos no período.</p>
             </div>
           </div>
-          <div style={{ height: 180 }}>
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie
-                  data={categories}
-                  dataKey="amount"
-                  innerRadius={50}
-                  outerRadius={70}
-                >
-                  {categories.map((item, index) => (
-                    <Cell
-                      fill={
-                        ["#3b82f6", "#d4a72c", "#dc2626", "#16a34a", "#71717a"][
-                          index % 5
-                        ]
-                      }
-                      key={item.categoryId}
+          {categories.length ? (
+            <>
+              <div style={{ height: 180 }}>
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={categories}
+                      dataKey="amount"
+                      innerRadius={50}
+                      outerRadius={70}
+                      stroke="none"
+                    >
+                      {categories.map((item) => (
+                        <Cell
+                          fill={categoryToneColor(item.categoryId)}
+                          key={item.categoryId}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        background: "#1A1C21",
+                        border: "1px solid #2A2D35",
+                        borderRadius: 2,
+                        color: "#F3F4F6",
+                      }}
+                      formatter={(value: number) => formatCurrency(value, hidden)}
                     />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value: number) => formatCurrency(value, hidden)}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          {categories.map((item) => (
-            <div className="category-row" key={item.categoryId}>
-              <span>{item.name}</span>
-              <MoneyValue amount={item.amount} hidden={hidden} size="small" />
-            </div>
-          ))}
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              {categories.map((item) => (
+                <div className="category-row" key={item.categoryId}>
+                  <i
+                    className="dot"
+                    style={{ background: categoryToneColor(item.categoryId) }}
+                  />
+                  <span>{item.name}</span>
+                  <MoneyValue amount={item.amount} hidden={hidden} size="small" />
+                </div>
+              ))}
+            </>
+          ) : (
+            <EmptyState
+              title="Sem despesas registradas"
+              detail="As categorias aparecem assim que houver saídas lançadas."
+            />
+          )}
         </Card>
       </div>
     </>
@@ -928,7 +978,7 @@ export function EnhancedSettings() {
         <Card className="settings-security-card sessions-card">
           <div className="section-heading"><div><h2><MonitorSmartphone size={18} /> Sessões</h2><p>Dispositivos com acesso ativo à sua conta.</p></div></div>
           {sessionError ? <p className="form-error" role="alert">{sessionError}</p> : <div className="session-list">{sessions.length ? sessions.map((session) => <div className="session-row" key={session.id}>
-            <span className="session-device-icon" aria-hidden="true"><MonitorSmartphone size={18} strokeWidth={1.7} /></span>
+            <span className="session-device-icon" aria-hidden="true"><MonitorSmartphone size={18} strokeWidth={1.5} /></span>
             <div className="session-details"><div className="session-title"><strong>{session.current ? "Este dispositivo" : "Outro dispositivo"}</strong>{session.current && <Badge tone="green">Atual</Badge>}</div><small>{describeSessionDevice(session.userAgent)}</small><small>{describeLastSeen(session.lastSeenAt)}</small></div>
           </div>) : <p className="session-empty">Nenhuma sessão ativa encontrada.</p>}</div>}
           <div className="security-actions"><Button variant="secondary" disabled={!sessions.some((session) => !session.current)} onClick={async () => { setSecurityLoading(true); try { await revokeOtherSessions(); setSessions(await listSessions()); setSecurityMessage("Outras sessões encerradas."); } finally { setSecurityLoading(false); } }}>Encerrar outras sessões</Button><Button variant="danger" onClick={async () => { await logout(); navigate("/login", { replace: true }); }}><LogOut size={15} />Sair do Cofrin</Button></div>

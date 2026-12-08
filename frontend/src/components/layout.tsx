@@ -103,7 +103,7 @@ export function Sidebar({
             aria-label={compact ? label : undefined}
             aria-describedby={compact ? `sidebar-tooltip-${to.slice(1)}` : undefined}
           >
-            <Icon size={19} />
+            <Icon size={18} strokeWidth={1.5} />
             <span>{label}</span>
             {to === "/social" && socialUnread > 0 && <i className="nav-badge" aria-label={`${socialUnread} itens sociais não lidos`}>{socialBadge}</i>}
           </NavLink>

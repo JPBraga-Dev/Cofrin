@@ -36,6 +36,7 @@ import {
   Badge,
   Button,
   Card,
+  CategoryBadge,
   ChoiceCard,
   CurrencyInput,
   Drawer,
@@ -266,7 +267,12 @@ export function EnhancedTransactions() {
                         </small>
                       )}
                     </td>
-                    <td>{item.type === "TRANSFER" ? "Transferência" : categoryName(item.categoryId)}</td>
+                    <td>
+                      <CategoryBadge
+                        categoryId={item.type === "TRANSFER" ? "other" : item.categoryId}
+                        label={item.type === "TRANSFER" ? "Transferência" : categoryName(item.categoryId)}
+                      />
+                    </td>
                     <td>{formatDate(item.date)}</td>
                     <td>{accountName(item.accountId)}</td>
                     <td>
@@ -754,41 +760,55 @@ export function EnhancedPiggyBanks() {
           </strong>
         </div>
       </div>
-      <div className="piggy-grid">
-        {piggies.map((item) => (
-          <Card
-            className={`piggy-card ${highlightId === item.id ? "item-highlight" : ""}`}
-            key={item.id}
-          >
-            <article role="link" tabIndex={0} onClick={() => navigate(`/piggy-banks/${item.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/piggy-banks/${item.id}`); } }}>
-            <div className="piggy-icon">
-              <PiggyIcon value={item.icon} />
-            </div>
-            <h2>{item.name}</h2>
-            <p>{item.description}</p>
-            <div className="piggy-amounts">
-              <MoneyValue amount={item.currentAmount} hidden={hidden} />
-              <span>de {formatCurrency(item.targetAmount, hidden)}</span>
-            </div>
-            <Progress
-              value={percent(item.currentAmount, item.targetAmount)}
-              color={item.status === "COMPLETED" ? "#f5c451" : "#3b82f6"}
-            />
-            <div className="piggy-meta">
-              <span>
-                {item.currentAmount >= item.targetAmount ? "Meta concluída" : `${percent(item.currentAmount, item.targetAmount)}% concluído`}
-              </span>
-              <span>
-                {item.deadline
-                  ? `até ${formatShortDate(item.deadline)}`
-                  : "Sem prazo"}
-              </span>
-            </div>
-            {item.currentAmount > item.targetAmount && <p className="piggy-over-target">{formatCurrency(item.currentAmount - item.targetAmount, hidden)} acima da meta</p>}
-            </article>
-          </Card>
-        ))}
-      </div>
+      {piggies.length ? (
+        <div className="piggy-grid">
+          {piggies.map((item) => (
+            <Card
+              className={`piggy-card ${highlightId === item.id ? "item-highlight" : ""}`}
+              key={item.id}
+            >
+              <article role="link" tabIndex={0} onClick={() => navigate(`/piggy-banks/${item.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/piggy-banks/${item.id}`); } }}>
+              <div className="piggy-icon">
+                <PiggyIcon value={item.icon} />
+              </div>
+              <h2>{item.name}</h2>
+              <p>{item.description}</p>
+              <div className="piggy-amounts">
+                <MoneyValue amount={item.currentAmount} hidden={hidden} />
+                <span>de {formatCurrency(item.targetAmount, hidden)}</span>
+              </div>
+              <Progress
+                value={percent(item.currentAmount, item.targetAmount)}
+                color={item.status === "COMPLETED" ? "#C29B6F" : "#4A7C59"}
+              />
+              <div className="piggy-meta">
+                <span>
+                  {item.currentAmount >= item.targetAmount ? "Meta concluída" : `${percent(item.currentAmount, item.targetAmount)}% concluído`}
+                </span>
+                <span>
+                  {item.deadline
+                    ? `até ${formatShortDate(item.deadline)}`
+                    : "Sem prazo"}
+                </span>
+              </div>
+              {item.currentAmount > item.targetAmount && <p className="piggy-over-target">{formatCurrency(item.currentAmount - item.targetAmount, hidden)} acima da meta</p>}
+              </article>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          icon={Target}
+          title="Nenhum porquinho criado"
+          detail="Crie uma reserva para organizar seus objetivos pessoais e acompanhar o progresso."
+          action={
+            <Button onClick={() => setCreate(true)}>
+              <Plus size={16} />
+              Criar porquinho
+            </Button>
+          }
+        />
+      )}
       <Drawer open={create} onClose={() => setCreate(false)}>
         <DrawerHeader
           eyebrow="Metas pessoais"
@@ -880,7 +900,7 @@ export function EnhancedPiggyBanks() {
                 : "Defina uma meta"}
             </span>
           </div>
-          <Progress value={0} color="#3b82f6" />
+          <Progress value={0} color="#4A7C59" />
           <p>
             {Number(draft.monthlyContribution) > 0 &&
             Number(draft.targetAmount) > 0
@@ -932,7 +952,7 @@ export function PiggyBankDetail() {
   return <div className="piggy-detail-page">
     <button className="back-link" onClick={() => navigate("/piggy-banks")}><ChevronLeft size={16} />Porquinhos</button>
     <Card className="piggy-detail-hero"><div className="piggy-icon"><PiggyIcon value={piggy.icon} /></div><div><p className="eyebrow">Meta pessoal</p><h1>{piggy.name}</h1><p>{piggy.description}</p></div><div className="piggy-detail-actions"><Button onClick={() => begin("DEPOSIT")}>Guardar dinheiro</Button><Button variant="secondary" onClick={() => begin("WITHDRAWAL")} disabled={!piggy.currentAmount}>Retirar dinheiro</Button></div></Card>
-    <div className="piggy-detail-grid"><Card><p className="eyebrow">Reserva</p><div className="piggy-detail-amount"><span>Guardado</span><MoneyValue amount={piggy.currentAmount} hidden={hidden} size="large" /></div><div className="piggy-detail-amount"><span>Meta</span><strong>{formatCurrency(piggy.targetAmount, hidden)}</strong></div><Progress value={percent(piggy.currentAmount, piggy.targetAmount)} color={piggy.currentAmount >= piggy.targetAmount ? "#f5c451" : "#4ade80"} /><div className="piggy-detail-meta"><strong>{piggy.currentAmount >= piggy.targetAmount ? "Meta concluída" : `${percent(piggy.currentAmount, piggy.targetAmount)}% concluído`}</strong>{piggy.deadline && <span>{formatShortDate(piggy.deadline)}</span>}</div>{overTarget > 0 && <p className="piggy-over-target">{formatCurrency(overTarget, hidden)} acima da meta</p>}</Card><Card className="piggy-history"><div className="section-heading"><div><h2>Movimentações</h2><p>Transferências reais desta reserva.</p></div></div>{history.length ? history.map((movement) => { const incoming = movement.destinationPiggyBankId === piggy.id; return <div className="bill-row" key={movement.id}><span className={incoming ? "transfer-in" : "transfer-out"}>{incoming ? "+" : "−"}</span><div className="bill-info"><strong>{movement.description}</strong><small>{formatDate(movement.date)}</small></div><MoneyValue amount={movement.amount} type={incoming ? "income" : "expense"} hidden={hidden} size="small" /></div>; }) : <EmptyState title="Nenhuma transferência ainda" detail="Guarde dinheiro a partir de uma conta para iniciar esta reserva." />}</Card></div>
+    <div className="piggy-detail-grid"><Card><p className="eyebrow">Reserva</p><div className="piggy-detail-amount"><span>Guardado</span><MoneyValue amount={piggy.currentAmount} hidden={hidden} size="large" /></div><div className="piggy-detail-amount"><span>Meta</span><strong>{formatCurrency(piggy.targetAmount, hidden)}</strong></div><Progress value={percent(piggy.currentAmount, piggy.targetAmount)} color={piggy.currentAmount >= piggy.targetAmount ? "#C29B6F" : "#4A7C59"} /><div className="piggy-detail-meta"><strong>{piggy.currentAmount >= piggy.targetAmount ? "Meta concluída" : `${percent(piggy.currentAmount, piggy.targetAmount)}% concluído`}</strong>{piggy.deadline && <span>{formatShortDate(piggy.deadline)}</span>}</div>{overTarget > 0 && <p className="piggy-over-target">{formatCurrency(overTarget, hidden)} acima da meta</p>}</Card><Card className="piggy-history"><div className="section-heading"><div><h2>Movimentações</h2><p>Transferências reais desta reserva.</p></div></div>{history.length ? history.map((movement) => { const incoming = movement.destinationPiggyBankId === piggy.id; return <div className="bill-row" key={movement.id}><span className={incoming ? "transfer-in" : "transfer-out"}>{incoming ? "+" : "−"}</span><div className="bill-info"><strong>{movement.description}</strong><small>{formatDate(movement.date)}</small></div><MoneyValue amount={movement.amount} type={incoming ? "income" : "expense"} hidden={hidden} size="small" /></div>; }) : <EmptyState title="Nenhuma transferência ainda" detail="Guarde dinheiro a partir de uma conta para iniciar esta reserva." />}</Card></div>
     <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)}><DrawerHeader eyebrow="Transferência interna" title={direction === "DEPOSIT" ? "Guardar dinheiro" : "Retirar dinheiro"} description={direction === "DEPOSIT" ? `Destino: ${piggy.name}` : `Origem: ${piggy.name}`} />{direction === "DEPOSIT" && piggy.currentAmount >= piggy.targetAmount && <p className="transfer-note">Sua meta já foi atingida. Você pode guardar mais dinheiro se quiser aumentar a reserva.</p>}<FormSection title={direction === "DEPOSIT" ? "De onde vem o dinheiro?" : "Para onde enviar?"}>{accounts.map((item) => <button key={item.id} className={`transfer-account ${accountId === item.id ? "selected" : ""}`} onClick={() => setAccountId(item.id)}><span><strong>{item.name}</strong><small>Disponível: {formatCurrency(item.balance, hidden)}</small></span><Check size={16} /></button>)}</FormSection>{account && <><FormSection title={direction === "DEPOSIT" ? "Quanto deseja guardar?" : "Quanto deseja retirar?"}><div className="transfer-available">{direction === "DEPOSIT" ? `${account.name}: ${formatCurrency(account.balance, hidden)} disponíveis` : `${piggy.name}: ${formatCurrency(piggy.currentAmount, hidden)} disponíveis`}</div><CurrencyInput value={amount} placeholder="0,00" onChange={setAmount} />{numericAmount > available && <p className="form-error">Saldo insuficiente nesta conta.</p>}</FormSection>{numericAmount > 0 && !invalidAmount && <div className="transfer-preview"><p className="eyebrow">Resumo</p><div><span>{direction === "DEPOSIT" ? account.name : piggy.name}</span><strong>{formatCurrency(direction === "DEPOSIT" ? account.balance : piggy.currentAmount, hidden)} → {formatCurrency(direction === "DEPOSIT" ? nextAccount : nextPiggy, hidden)}</strong></div><div><span>{direction === "DEPOSIT" ? piggy.name : account.name}</span><strong>{formatCurrency(direction === "DEPOSIT" ? piggy.currentAmount : account.balance, hidden)} → {formatCurrency(direction === "DEPOSIT" ? nextPiggy : nextAccount, hidden)}</strong></div>{direction === "WITHDRAWAL" && piggy.currentAmount >= piggy.targetAmount && nextPiggy < piggy.targetAmount && <p className="transfer-note">Esta retirada fará a meta deixar de estar concluída.</p>}</div>}</>}<DrawerFooter onCancel={() => setDrawerOpen(false)} submitLabel={direction === "DEPOSIT" ? `Guardar ${numericAmount > 0 ? formatCurrency(numericAmount) : "dinheiro"}` : `Retirar ${numericAmount > 0 ? formatCurrency(numericAmount) : "dinheiro"}`} loading={pending.mutation} disabled={!account || invalidAmount} onSubmit={submit} /></Drawer>
   </div>;
 }
@@ -968,65 +988,83 @@ export function EnhancedGroups() {
           </Button>
         }
       />
-      <div className="group-grid">
-        {groups.map((group) => {
-          const fund =
-            (group.initialFundAmount ?? 0) +
-            group.contributions
-              .filter((item) => item.status === "CONFIRMED")
-              .reduce((total, item) => total + item.amount, 0) -
-            group.expenses
-              .filter((item) => item.paymentSource === "GROUP_FUND")
-              .reduce((total, item) => total + item.amount, 0);
-          return (
-            <article
-              role="link"
-              tabIndex={0}
-              onClick={() => navigate(`/groups/${group.id}`)}
-              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/groups/${group.id}`); } }}
-              className={`group-card ${highlightId === group.id ? "item-highlight" : ""}`}
-              key={group.id}
-            >
-              <div className="group-top">
-                <div>
-                  <span className="group-type-overline">{groupLabel(group.type)}</span>
-                  <h2>{group.name}</h2>
-                  <p>
-                    {""}
-                    {group.eventDate
-                      ? formatShortDate(group.eventDate)
-                      : "Sem data"}
-                  </p>
+      {groups.length ? (
+        <div className="group-grid">
+          {groups.map((group) => {
+            const fund =
+              (group.initialFundAmount ?? 0) +
+              group.contributions
+                .filter((item) => item.status === "CONFIRMED")
+                .reduce((total, item) => total + item.amount, 0) -
+              group.expenses
+                .filter((item) => item.paymentSource === "GROUP_FUND")
+                .reduce((total, item) => total + item.amount, 0);
+            return (
+              <article
+                role="link"
+                tabIndex={0}
+                onClick={() => navigate(`/groups/${group.id}`)}
+                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/groups/${group.id}`); } }}
+                className={`group-card ${highlightId === group.id ? "item-highlight" : ""}`}
+                key={group.id}
+              >
+                <div className="group-top">
+                  <div>
+                    <CategoryBadge
+                      categoryId={group.type}
+                      label={groupLabel(group.type)}
+                      className="group-type-overline"
+                    />
+                    <h2>{group.name}</h2>
+                    <p>
+                      {""}
+                      {group.eventDate
+                        ? formatShortDate(group.eventDate)
+                        : "Sem data"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <p>{group.description}</p>
-              <div className="piggy-amounts">
-                <MoneyValue amount={fund} hidden={hidden} />
-                <span>
-                  {group.targetAmount
-                    ? `de ${formatCurrency(group.targetAmount, hidden)}`
-                    : "sem meta"}
-                </span>
-              </div>
-              {group.targetAmount && (
-                <Progress
-                  value={percent(fund, group.targetAmount)}
-                  color="#3b82f6"
-                />
-              )}
-              <div className="group-footer">
-                <div className="avatar-group">
-                  {group.members.map((member) => (
-                    <button className="avatar" key={member.id} onClick={(event) => { event.stopPropagation(); const username = member.username ?? [...friends, profile].find((item) => item?.id === member.userId)?.username; if (username) navigate(`/u/${username}`); }}>
-                      <UserAvatar src={member.avatarUrl} name={member.name} alt="" />
-                    </button>
-                  ))}
+                <p>{group.description}</p>
+                <div className="piggy-amounts">
+                  <MoneyValue amount={fund} hidden={hidden} />
+                  <span>
+                    {group.targetAmount
+                      ? `de ${formatCurrency(group.targetAmount, hidden)}`
+                      : "sem meta"}
+                  </span>
                 </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                {group.targetAmount && (
+                  <Progress
+                    value={percent(fund, group.targetAmount)}
+                    color="#4A7C59"
+                  />
+                )}
+                <div className="group-footer">
+                  <div className="avatar-group">
+                    {group.members.map((member) => (
+                      <button className="avatar" key={member.id} onClick={(event) => { event.stopPropagation(); const username = member.username ?? [...friends, profile].find((item) => item?.id === member.userId)?.username; if (username) navigate(`/u/${username}`); }}>
+                        <UserAvatar src={member.avatarUrl} name={member.name} alt="" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          icon={Users}
+          title="Nenhum grupo criado"
+          detail="Crie um grupo para organizar metas, contribuições e despesas compartilhadas."
+          action={
+            <Button onClick={() => setOpen(true)}>
+              <Plus size={16} />
+              Criar grupo
+            </Button>
+          }
+        />
+      )}
       <Drawer open={open} onClose={() => setOpen(false)}>
         <DrawerHeader
           eyebrow="Planejamento compartilhado"
@@ -1344,7 +1382,7 @@ export function EnhancedGroupDetail() {
                 </div>
                 <Progress
                   value={percent(fund, group.targetAmount)}
-                  color="#3b82f6"
+                  color="#4A7C59"
                 />
               </>
             )}
@@ -1389,7 +1427,7 @@ export function EnhancedGroupDetail() {
                           .reduce((total, item) => total + item.amount, 0),
                         member.expectedContribution,
                       )}
-                      color="#3b82f6"
+                      color="#4A7C59"
                     />
                   ) : (
                     <small>Sem valor esperado</small>
