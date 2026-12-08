@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mockDatabase } from "../src/data/mockDatabase.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 import { acceptRequest, listFriends, listRequests, sendMessage, updateOwnProfile } from "../src/services/socialService.js";
 
 const userId = SEED_USER_IDS.joao;

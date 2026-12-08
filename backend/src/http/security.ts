@@ -4,6 +4,7 @@ import { AppError } from "../core/appError.js";
 import { authenticateSession, SESSION_COOKIE } from "../services/sessionService.js";
 import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 import { authenticateSupabase } from "../services/supabaseIdentity.js";
+import { consumePersistentRateLimit } from "../infrastructure/postgresDatabase.js";
 
 export const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
@@ -31,15 +32,16 @@ class DevelopmentRateLimitStore {
 const developmentRateLimitStore = new DevelopmentRateLimitStore();
 const clientKey = (req: Request) => createHash("sha256").update(req.ip || req.socket.remoteAddress || "unknown").digest("hex").slice(0, 20);
 export function rateLimit(name: string, max: number, windowMs: number): RequestHandler {
-  return (req, res, next) => {
+  return async (req, res, next) => { try {
     const key = `${name}:${clientKey(req)}`;
-    const result = developmentRateLimitStore.consume(key, max, windowMs);
+    const result = process.env.NODE_ENV === "test" ? developmentRateLimitStore.consume(key, max, windowMs) : await consumePersistentRateLimit(key, max, windowMs);
     if (!result.allowed) {
       res.setHeader("Retry-After", Math.max(1, Math.ceil(result.retryAfterMs / 1000)));
       next(new AppError(429, "AUTH_RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos."));
       return;
     }
     next();
+    } catch (error) { next(error); }
   };
 }
 export function resetRateLimitsForTests() { developmentRateLimitStore.reset(); }

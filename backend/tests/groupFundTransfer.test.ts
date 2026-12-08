@@ -3,7 +3,7 @@ import { mockDatabase } from "../src/data/mockDatabase.js";
 import { accountsWithBalances } from "../src/services/accountService.js";
 import { groupFund } from "../src/services/groupFinanceService.js";
 import { transferAccountToGroupFund } from "../src/services/transferService.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 
 const group = () => mockDatabase.groups.find((item) => item.id === "g1")!;
 let transactionCount = 0;

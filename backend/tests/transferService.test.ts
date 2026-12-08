@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mockDatabase } from "../src/data/mockDatabase.js";
 import { accountBalance } from "../src/services/accountService.js";
 import { transferAccountToPiggy, transferPiggyToAccount } from "../src/services/transferService.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 
 const piggy = () => mockDatabase.piggyBanks.find((item) => item.id === "p1")!;
 let transactionCount = 0;

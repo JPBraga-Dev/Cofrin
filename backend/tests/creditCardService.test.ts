@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mockDatabase } from "../src/data/mockDatabase.js";
 import { accountBalance } from "../src/services/accountService.js";
 import { cardInvoices, installmentSchedule, invoiceCycle, invoiceReferenceForPurchase, payCardInvoice } from "../src/services/creditCardService.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 
 const card = () => mockDatabase.creditCards.find((item) => item.id === "card-main")!;
 let transactionSnapshot = [...mockDatabase.transactions];

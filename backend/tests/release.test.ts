@@ -7,7 +7,7 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { database } from "../src/data/databaseContext.js";
-import { FileDatabase } from "../src/infrastructure/fileDatabase.js";
+import { FileDatabase } from "./helpers/legacyFileDatabase.js";
 import sharp from "sharp";
 import { avatarStorageRoot, coverStorageRoot } from "../src/services/avatarStorage.js";
 import { resetRateLimitsForTests } from "../src/http/security.js";

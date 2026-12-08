@@ -108,6 +108,13 @@ export async function requestPasswordReset(req: Request, res: Response) {
   res.json({ data: { message: "Se existir uma conta com esse e-mail, enviaremos instruções. Abra o link neste navegador." } });
 }
 
+export async function resendConfirmation(req: Request, res: Response) {
+  const { email } = forgotPasswordSchema.parse(req.body);
+  const { error } = await requestSupabase().auth.resend({ type: "signup", email: normalizeEmail(email), options: { emailRedirectTo: callbackUrl("signup") } });
+  rejectSupabaseError(error);
+  res.json({ data: { message: "Se houver um cadastro pendente, enviaremos outro link. Abra-o neste navegador." } });
+}
+
 export async function changeAccountPassword(req: Request, res: Response) {
   const input = passwordChangeSchema.parse(req.body);
   const proof = anonymousSupabaseClient();

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320">
+  <rect width="560" height="320" rx="12" fill="#111113"/>
+  <g font-family="system-ui,sans-serif" fill="#b5b5bf" font-size="16">
+    <text x="40" y="52">Um objetivo, pequenas contribuições</text>
+    <text x="40" y="122" fill="#f5f5f5" font-size="42" font-weight="600">R$ 300</text><text x="40" y="154">guardados de R$ 600</text>
+    <rect x="40" y="190" width="480" height="28" rx="7" fill="#28282e"/><rect x="40" y="190" width="240" height="28" rx="7" fill="#3b82f6"/>
+    <text x="40" y="260">Metade do caminho</text><text x="520" y="260" text-anchor="end" fill="#a4c7ff" font-size="23">50%</text>
+  </g>
+</svg>

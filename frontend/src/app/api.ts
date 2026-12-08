@@ -67,11 +67,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 const body = (data: unknown) => JSON.stringify(data);
 
 export const api = {
+  getPreferences: () => request<{ hidden: boolean; compact: boolean }>("/preferences"),
+  updatePreferences: (data: Partial<{ hidden: boolean; compact: boolean }>) => request<{ hidden: boolean; compact: boolean }>("/preferences", { method: "PATCH", body: body(data) }),
   authMe: () => request<Profile>("/auth/me"),
   login: (email: string, password: string) => request<Profile>("/auth/login", { method: "POST", body: body({ email, password }) }),
   register: (data: { displayName: string; username: string; email: string; password: string }) => request<Profile | { confirmationRequired: true; message: string }>("/auth/register", { method: "POST", body: body(data) }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
   forgotPassword: (email: string) => request<{ message: string }>("/auth/forgot-password", { method: "POST", body: body({ email }) }),
+  resendConfirmation: (email: string) => request<{ message: string }>("/auth/resend-confirmation", { method: "POST", body: body({ email }) }),
   resetPassword: (token: string, newPassword: string) => request<void>("/auth/reset-password", { method: "POST", body: body({ token, newPassword }) }),
   changePassword: (currentPassword: string, newPassword: string) => request<void>("/auth/change-password", { method: "POST", body: body({ currentPassword, newPassword }) }),
   listSessions: () => request<AuthSession[]>("/auth/sessions"),

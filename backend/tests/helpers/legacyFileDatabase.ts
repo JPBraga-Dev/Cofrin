@@ -1,7 +1,7 @@
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { RequestHandler } from "express";
-import { databaseContext, emptyDatabase, transactionEffectsContext, type DatabaseState, type TransactionEffects } from "../data/databaseContext.js";
+import { databaseContext, emptyDatabase, transactionEffectsContext, type DatabaseState, type TransactionEffects } from "../../src/data/databaseContext.js";
 
 const stateKeys = Object.keys(emptyDatabase()) as (keyof DatabaseState)[];
 const lockedPaths = new Set<string>();

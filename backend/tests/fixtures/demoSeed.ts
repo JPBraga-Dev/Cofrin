@@ -1,4 +1,4 @@
-import type { Account, AuditLog, Budget, Conversation, ConversationMember, CreditCard, CreditCardInvoicePayment, FriendRequest, Friendship, Group, Message, PasswordResetToken, PiggyBank, Profile, Session, Transaction, User } from "../core/types.js";
+import type { Account, AuditLog, Budget, Conversation, ConversationMember, CreditCard, CreditCardInvoicePayment, FriendRequest, Friendship, Group, Message, PasswordResetToken, PiggyBank, Profile, Session, Transaction, User } from "../../src/core/types.js";
 import { SEED_USER_IDS } from "./seedIds.js";
 const now = "2026-08-31T12:00:00.000Z";
 const {
@@ -103,6 +103,7 @@ const transactionHistory: Transaction[] = [
   updatedAt: now,
 })).map((transaction): Transaction => transaction.id === "t21" ? { ...transaction, description: "Transferência para Viagem de fim de ano", sourceAccountId: "main", destinationPiggyBankId: "p1" } : transaction);
 export const demoDatabase: {
+  preferences: { id: string; hidden: boolean; compact: boolean }[];
   transactions: Transaction[];
   accounts: Account[];
   piggyBanks: PiggyBank[];
@@ -377,6 +378,7 @@ export const demoDatabase: {
       updatedAt: now,
     },
   ],
+  preferences: [],
   invoicePayments: [],
   notifications: [
     {

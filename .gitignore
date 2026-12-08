@@ -13,3 +13,5 @@ supabase/.temp/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+backend/.test-media/

@@ -5,6 +5,7 @@
   "workspaces": ["frontend", "backend"],
   "scripts": {
     "start": "npm run start --workspace backend",
+    "setup:supabase": "node --env-file-if-exists=backend/.env scripts/configure-supabase-db.mjs",
     "dev": "concurrently \"npm run dev --workspace frontend\" \"npm run dev --workspace backend\"",
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
@@ -29,6 +30,8 @@
     "frontend/e2e",
     "backend/src",
     "backend/tests",
+    "backend/certs",
+    "backend/vitest.config.ts",
     "backend/.env.example",
     "backend/package.json",
     "backend/tsconfig.json",

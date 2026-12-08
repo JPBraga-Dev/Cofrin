@@ -9,15 +9,16 @@ import { createSession, sessionTokenHash } from "./sessionService.js";
 import { passwordResetNotifier } from "./passwordResetNotifier.js";
 import { mockDatabase } from "../data/mockDatabase.js";
 import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
+import { publicSupabaseMediaUrl, usesSupabaseMedia } from "./supabaseMediaStorage.js";
 
 const RESET_TTL_MS = 20 * 60 * 1000;
 const loginFailures = new Map<string, { count: number; startedAt: number }>();
 
 export const avatarUrlFor = (path?: string, version = 0) => path
-  ? `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/avatars/${path.replaceAll("\\", "/")}?v=${version}`
+  ? usesSupabaseMedia() ? publicSupabaseMediaUrl("avatars", path) : `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/avatars/${path.replaceAll("\\", "/")}?v=${version}`
   : undefined;
 export const coverUrlFor = (path?: string, version = 0) => path
-  ? `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/covers/${path.replaceAll("\\", "/")}?v=${version}`
+  ? usesSupabaseMedia() ? publicSupabaseMediaUrl("covers", path) : `${process.env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_APP_ORIGIN ?? "http://localhost:3001"}/covers/${path.replaceAll("\\", "/")}?v=${version}`
   : undefined;
 
 export async function safeIdentity(userId: string, includePrivate = false) {

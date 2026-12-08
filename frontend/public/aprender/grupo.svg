@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320">
+  <rect width="560" height="320" rx="12" fill="#111113"/>
+  <g font-family="system-ui,sans-serif" font-size="16" fill="#b5b5bf">
+    <text x="40" y="52">Um plano compartilhado</text>
+    <text x="40" y="110" fill="#f5f5f5">Pessoa A</text><text x="520" y="110" text-anchor="end" fill="#f5f5f5">R$ 350</text>
+    <rect x="40" y="126" width="280" height="20" rx="5" fill="#3b82f6"/>
+    <text x="40" y="190" fill="#f5f5f5">Pessoa B</text><text x="520" y="190" text-anchor="end" fill="#f5f5f5">R$ 250</text>
+    <rect x="40" y="206" width="200" height="20" rx="5" fill="#d4a72c"/>
+    <path d="M40 252H520" stroke="#333338"/>
+    <text x="40" y="287">Juntos no mesmo objetivo</text><text x="520" y="287" text-anchor="end" fill="#f5f5f5" font-size="23">R$ 600</text>
+  </g>
+</svg>

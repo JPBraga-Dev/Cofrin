@@ -1,4 +1,4 @@
-# Free disposable preview requested for group testing. Data resets on restart.
+# Supabase persists data and profile media independently of the free API instance.
 services:
   - type: web
     name: cofrin-api-jpbraga
@@ -14,9 +14,13 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: DATA_SOURCE
-        value: memory
+        value: supabase
+      - key: DATABASE_URL
+        sync: false
+      - key: MEDIA_PROVIDER
+        value: supabase
       - key: TEMPORARY_PREVIEW
-        value: "true"
+        value: "false"
       - key: SEED_DEMO_DATA
         value: "false"
       - key: AUTH_PROVIDER

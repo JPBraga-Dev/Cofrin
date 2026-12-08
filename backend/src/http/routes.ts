@@ -1,11 +1,13 @@
 import { Router } from "express";
 import multer from "multer";
 import * as auth from "./authController.js";
-import { authCallback } from "./supabaseAuthController.js";
+import { authCallback, resendConfirmation } from "./supabaseAuthController.js";
 import { usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 import * as avatar from "./avatarController.js";
 import * as c from "./controllers.js";
 import { asyncHandler as h, optionalAuth, rateLimit, requireAuth } from "./security.js";
+import { database } from "../data/databaseContext.js";
+import { z } from "zod";
 
 export const api = Router();
 const avatarUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 4, fieldSize: 256 } }).single("avatar");
@@ -17,10 +19,22 @@ api.get("/auth/callback", rateLimit("auth-callback", 20, 60_000), h((req, res) =
 api.post("/auth/register", rateLimit("register", 4, 15 * 60_000), h(auth.registerAccount));
 api.post("/auth/login", rateLimit("login-minute", 5, 60_000), rateLimit("login-window", 20, 15 * 60_000), h(auth.loginAccount));
 api.post("/auth/forgot-password", rateLimit("forgot-password", 4, 15 * 60_000), h(auth.requestPasswordReset));
+api.post("/auth/resend-confirmation", rateLimit("resend-confirmation", 3, 60 * 60_000), h((req, res) => usesSupabaseAuth() ? resendConfirmation(req, res) : res.status(400).json({ error: { code: "CONFIRMATION_UNAVAILABLE", message: "Este ambiente não exige confirmação por e-mail." } })));
 api.post("/auth/reset-password", rateLimit("reset-password", 6, 15 * 60_000), h(auth.completePasswordReset));
 api.get("/profiles/username-availability", rateLimit("username-check", 30, 60_000), optionalAuth, h(c.usernameAvailability));
 
 api.use(requireAuth);
+api.get("/preferences", (req, res) => {
+  const preference = database.preferences.find((item) => item.id === req.auth!.user.id);
+  res.json({ data: preference ? { hidden: preference.hidden, compact: preference.compact } : { hidden: false, compact: false } });
+});
+api.patch("/preferences", (req, res) => {
+  const patch = z.object({ hidden: z.boolean().optional(), compact: z.boolean().optional() }).strict().parse(req.body);
+  let preference = database.preferences.find((item) => item.id === req.auth!.user.id);
+  if (!preference) { preference = { id: req.auth!.user.id, hidden: false, compact: false }; database.preferences.push(preference); }
+  Object.assign(preference, patch);
+  res.json({ data: { hidden: preference.hidden, compact: preference.compact } });
+});
 api.get("/auth/me", h(auth.me));
 api.post("/auth/logout", h(auth.logoutAccount));
 api.post("/auth/change-password", rateLimit("change-password", 6, 15 * 60_000), h(auth.changeAccountPassword));

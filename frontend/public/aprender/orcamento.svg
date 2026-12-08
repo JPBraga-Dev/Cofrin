@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320">
+  <rect width="560" height="320" rx="12" fill="#111113"/>
+  <g font-family="system-ui,sans-serif" font-size="16" fill="#b5b5bf">
+    <text x="40" y="52">Cada parte com um propósito</text>
+    <rect x="40" y="90" width="288" height="56" fill="#3b82f6"/><rect x="328" y="90" width="120" height="56" fill="#d4a72c"/><rect x="448" y="90" width="72" height="56" fill="#79b39a"/>
+    <circle cx="47" cy="188" r="6" fill="#3b82f6"/><text x="66" y="194">Essenciais</text><text x="520" y="194" text-anchor="end" fill="#f5f5f5">60%</text>
+    <circle cx="47" cy="232" r="6" fill="#d4a72c"/><text x="66" y="238">Escolhas do mês</text><text x="520" y="238" text-anchor="end" fill="#f5f5f5">25%</text>
+    <circle cx="47" cy="276" r="6" fill="#79b39a"/><text x="66" y="282">Objetivos</text><text x="520" y="282" text-anchor="end" fill="#f5f5f5">15%</text>
+  </g>
+</svg>

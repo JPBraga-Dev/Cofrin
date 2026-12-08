@@ -8,6 +8,6 @@
     { "source": "/api/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/api/:path*" },
     { "source": "/avatars/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/avatars/:path*" },
     { "source": "/covers/:path*", "destination": "https://cofrin-api-jpbraga.onrender.com/covers/:path*" },
-    { "source": "/((?!api(?:/|$)|avatars(?:/|$)|covers(?:/|$)|assets(?:/|$)).*)", "destination": "/index.html" }
+    { "source": "/((?!api(?:/|$)|avatars(?:/|$)|covers(?:/|$)|assets(?:/|$)|aprender(?:/|$)).*)", "destination": "/index.html" }
   ]
 }

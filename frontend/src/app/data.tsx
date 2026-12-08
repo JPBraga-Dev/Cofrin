@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "./api";
-import { preferences } from "./preferences";
 import { useAuth } from "./auth";
 import type { Budget, ConversationView, CreditCard, Group, Notification, PiggyBank, Profile, Transaction } from "./types";
 import { AppDataContext, type AppData, type Mutation, type Resource, type ResourceStatus } from "./data-context";
@@ -37,19 +36,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<
     Partial<Record<Resource | "mutation", boolean>>
   >({});
-  const [hidden, setHiddenState] = useState(() =>
-    preferences.getBoolean("cofrin-hidden"),
-  );
-  const [compact, setCompactState] = useState(() =>
-    preferences.getBoolean("cofrin-compact"),
-  );
+  const [hidden, setHiddenState] = useState(true);
+  const [compact, setCompactState] = useState(false);
   const setHidden = useCallback((value: boolean) => {
-    setHiddenState(value);
-    preferences.setBoolean("cofrin-hidden", value);
+    void api.updatePreferences({ hidden: value }).then((saved) => setHiddenState(saved.hidden)).catch(() => setToast("Não foi possível salvar a preferência. Tente novamente."));
   }, []);
   const setCompact = useCallback((value: boolean) => {
-    setCompactState(value);
-    preferences.setBoolean("cofrin-compact", value);
+    void api.updatePreferences({ compact: value }).then((saved) => setCompactState(saved.compact)).catch(() => setToast("Não foi possível salvar a preferência. Tente novamente."));
   }, []);
   const refresh = useCallback(async () => {
     setError(null);
@@ -67,6 +60,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     };
     try {
       const results = await Promise.all([
+        load("social", api.getPreferences, (saved) => { setHiddenState(saved.hidden); setCompactState(saved.compact); }),
         load("transactions", api.listTransactions, setTransactions),
         load("transactions", api.listAccounts, setAccounts),
         load("piggies", api.listPiggyBanks, setPiggies),

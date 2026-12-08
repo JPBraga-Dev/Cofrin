@@ -40,6 +40,7 @@ function AuthPage() {
     return "Não foi possível confirmar esse link. Abra-o no navegador onde fez a solicitação ou peça um novo link.";
   });
   const [confirmation, setConfirmation] = useState("");
+  const [confirmationEmail, setConfirmationEmail] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "username" | "email" | "password" | "confirm", string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [usernameState, setUsernameState] = useState<"idle" | "checking" | "available" | "unavailable" | "invalid">("idle");
@@ -67,7 +68,7 @@ function AuthPage() {
     try {
       if (register) {
         const result = await createAccount({ displayName: name, username, email, password });
-        if (result.confirmationRequired) { setConfirmation(result.message ?? "Confira seu e-mail para confirmar a conta."); setPassword(""); setConfirm(""); return; }
+        if (result.confirmationRequired) { setConfirmation(result.message ?? "Confira seu e-mail para confirmar a conta."); setConfirmationEmail(email); setPassword(""); setConfirm(""); return; }
       } else await login(email, password);
       const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
       navigate(from?.pathname ? `${from.pathname}${from.search ?? ""}` : "/dashboard", { replace: true });
@@ -99,7 +100,14 @@ function AuthPage() {
         {confirmation && <p className="form-success" role="status">{confirmation}</p>}
         <Button type="submit" loading={submitting} loadingLabel={register ? "Criando conta…" : "Entrando…"} disabled={submitting || (register && usernameState !== "available")} style={{ width: "100%", justifyContent: "center" }}>{register ? "Criar conta" : "Entrar"}</Button>
       </form>
+      {confirmation && <Button variant="secondary" disabled={submitting} onClick={async () => {
+        setSubmitting(true); setError("");
+        try { setConfirmation((await api.resendConfirmation(confirmationEmail)).message); }
+        catch (cause) { setError(cause instanceof ApiError ? cause.message : "Não foi possível reenviar a confirmação."); }
+        finally { setSubmitting(false); }
+      }}>Reenviar confirmação</Button>}
       <p className="auth-switch">{register ? "Já tem uma conta?" : "Ainda não tem uma conta?"} <Link to={register ? "/login" : "/register"}>{register ? "Entrar" : "Criar conta"}</Link></p>
+      <p className="auth-switch"><a href="/aprender/index.html">Aprenda a organizar suas finanças</a></p>
     </Card>
   </div></div>;
 }

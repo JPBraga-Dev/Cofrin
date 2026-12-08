@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import { mockDatabase } from "../src/data/mockDatabase.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 import { resetRateLimitsForTests } from "../src/http/security.js";
 import { resetAuthRateLimitsForTests } from "../src/services/authService.js";
 import { hashPassword, passwordNeedsRehash, verifyPassword } from "../src/services/passwordService.js";

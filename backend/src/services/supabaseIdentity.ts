@@ -5,6 +5,7 @@ import { mockDatabase } from "../data/mockDatabase.js";
 import type { Profile, Session } from "../core/types.js";
 import { AppError } from "../core/appError.js";
 import { cofrinRpc, requestSupabase } from "../infrastructure/supabaseClient.js";
+import { hasPostgresTransaction } from "../infrastructure/postgresDatabase.js";
 
 export type RemoteProfile = {
   user_id: string; display_name: string; username: string; bio: string | null;
@@ -23,6 +24,7 @@ export function cacheRemoteProfile(remote: RemoteProfile): Profile {
 }
 
 export async function loadRemoteProfile(userId?: string) {
+  if (userId && hasPostgresTransaction()) return mockDatabase.profiles.find((profile) => profile.userId === userId);
   const remote = await cofrinRpc<RemoteProfile | null>("cofrin_profile", { p_user_id: userId ?? null });
   return remote ? cacheRemoteProfile(remote) : undefined;
 }
@@ -38,6 +40,12 @@ export async function saveRemoteProfile(profile: Profile) {
 
 export function rejectSupabaseError(error: { status?: number; code?: string } | null) {
   if (!error) return;
+  if (error.code === "email_address_not_authorized" || error.code === "email_address_not_allowed")
+    throw new AppError(503, "EMAIL_DELIVERY_RESTRICTED", "O envio padrão do Supabase está restrito aos e-mails da equipe do projeto. Use um e-mail autorizado para este teste.");
+  if (error.code === "over_email_send_rate_limit")
+    throw new AppError(429, "EMAIL_RATE_LIMITED", "O limite de envio de e-mails do Supabase foi atingido. Aguarde antes de solicitar outro link.");
+  if (error.code === "same_password")
+    throw new AppError(400, "PASSWORD_UNCHANGED", "Escolha uma senha diferente da atual.");
   if (error.code === "weak_password") throw new AppError(400, "PASSWORD_INVALID", "Escolha uma senha mais forte.");
   if (error.code === "email_not_confirmed") throw new AppError(401, "EMAIL_NOT_CONFIRMED", "Confirme seu e-mail antes de entrar.");
   if (error.status === 429) throw new AppError(429, "AUTH_RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos.");

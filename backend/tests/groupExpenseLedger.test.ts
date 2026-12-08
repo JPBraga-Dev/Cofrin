@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mockDatabase } from "../src/data/mockDatabase.js";
-import { SEED_USER_IDS } from "../src/data/seedIds.js";
+import { SEED_USER_IDS } from "./fixtures/seedIds.js";
 import { accountBalance } from "../src/services/accountService.js";
 import { groupFund } from "../src/services/groupFinanceService.js";
 import { registerGroupExpense } from "../src/services/transferService.js";
