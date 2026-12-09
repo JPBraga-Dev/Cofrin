@@ -127,18 +127,18 @@ export function MoneyValue({
 }
 export function Progress({
   value,
-  color = "#4A7C59",
+  color = "#3b82f6",
 }: {
   value: number;
   color?: string;
 }) {
   const paletteMap: Record<string, string> = {
-    "#3b82f6": "#4A7C59",
-    "#4ade80": "#4A7C59",
-    "#16a34a": "#4A7C59",
-    "#ef4444": "#9E3B46",
-    "#dc2626": "#9E3B46",
-    "#f5c451": "#C29B6F",
+    "#3b82f6": "#3b82f6",
+    "#4ade80": "#6ee7b7",
+    "#16a34a": "#6ee7b7",
+    "#ef4444": "#fda4af",
+    "#dc2626": "#fda4af",
+    "#f5c451": "#fbbf24",
   };
   const resolvedColor = paletteMap[color.toLowerCase()] ?? color;
   return (
@@ -162,29 +162,29 @@ export function Badge({
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 const categoryMeta: Record<string, { className: string; color: string }> = {
-  trip: { className: "cat-travel", color: "#7A9BB8" },
-  travel: { className: "cat-travel", color: "#7A9BB8" },
-  transport: { className: "cat-travel", color: "#7A9BB8" },
-  housing: { className: "cat-travel", color: "#7A9BB8" },
-  food: { className: "cat-food", color: "#C29B6F" },
-  house: { className: "cat-food", color: "#C29B6F" },
-  event: { className: "cat-food", color: "#C29B6F" },
-  leisure: { className: "cat-leisure", color: "#9B82B0" },
-  subscriptions: { className: "cat-leisure", color: "#9B82B0" },
-  gift: { className: "cat-leisure", color: "#9B82B0" },
-  couple: { className: "cat-leisure", color: "#9B82B0" },
-  education: { className: "cat-education", color: "#6F9E9B" },
-  health: { className: "cat-education", color: "#6F9E9B" },
-  goal: { className: "cat-education", color: "#6F9E9B" },
-  salary: { className: "cat-income", color: "#4A7C59" },
-  freelance: { className: "cat-income", color: "#4A7C59" },
-  bonus: { className: "cat-income", color: "#4A7C59" },
-  reimbursement: { className: "cat-income", color: "#4A7C59" },
-  goals: { className: "cat-income", color: "#4A7C59" },
-  other: { className: "cat-other", color: "#8C929D" },
+  trip: { className: "cat-travel", color: "#60a5fa" },
+  travel: { className: "cat-travel", color: "#60a5fa" },
+  transport: { className: "cat-travel", color: "#60a5fa" },
+  housing: { className: "cat-travel", color: "#60a5fa" },
+  food: { className: "cat-food", color: "#fbbf24" },
+  house: { className: "cat-food", color: "#fbbf24" },
+  event: { className: "cat-food", color: "#fbbf24" },
+  leisure: { className: "cat-leisure", color: "#a78bfa" },
+  subscriptions: { className: "cat-leisure", color: "#a78bfa" },
+  gift: { className: "cat-leisure", color: "#a78bfa" },
+  couple: { className: "cat-leisure", color: "#a78bfa" },
+  education: { className: "cat-education", color: "#6ee7b7" },
+  health: { className: "cat-education", color: "#6ee7b7" },
+  goal: { className: "cat-education", color: "#6ee7b7" },
+  salary: { className: "cat-income", color: "#6ee7b7" },
+  freelance: { className: "cat-income", color: "#6ee7b7" },
+  bonus: { className: "cat-income", color: "#6ee7b7" },
+  reimbursement: { className: "cat-income", color: "#6ee7b7" },
+  goals: { className: "cat-income", color: "#6ee7b7" },
+  other: { className: "cat-other", color: "#d4d4d4" },
 };
 export function categoryToneColor(categoryId: string) {
-  return categoryMeta[categoryId.toLowerCase()]?.color ?? "#8C929D";
+  return categoryMeta[categoryId.toLowerCase()]?.color ?? "#d4d4d4";
 }
 export function CategoryBadge({
   categoryId,

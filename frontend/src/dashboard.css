@@ -78,7 +78,7 @@
 .dashboard-balance,
 .financial-stats .stat-card {
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 16px;
   background: var(--surface-card);
 }
 
@@ -212,7 +212,9 @@
 }
 
 .flow-card {
-  height: 300px;
+  height: auto;
+  min-height: 360px;
+  min-width: 0;
   padding: 18px 12px 10px;
 }
 

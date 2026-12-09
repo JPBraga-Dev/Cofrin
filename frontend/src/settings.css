@@ -11,7 +11,7 @@
   margin: -8px 0 20px;
   padding: 3px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 12px;
   background: var(--surface-chrome);
 }
 
@@ -19,7 +19,7 @@
   position: relative;
   min-height: 36px;
   border: 1px solid transparent;
-  border-radius: var(--radius-none);
+  border-radius: 10px;
   padding: 8px 14px;
   background: transparent;
   color: var(--text-muted);
@@ -47,7 +47,7 @@
   left: 0;
   height: 2px;
   border-radius: var(--radius-none);
-  background: var(--semantic-income);
+  background: var(--blue);
 }
 
 .settings-security-grid {
@@ -60,6 +60,7 @@
 .settings-security-card {
   min-width: 0;
   padding: 24px;
+  border-radius: 16px;
 }
 
 .settings-security-card .section-heading h2 {
@@ -81,7 +82,7 @@
   width: 100%;
   min-height: 40px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 10px;
   background: var(--surface-input);
   color: var(--text-primary);
 }
@@ -127,7 +128,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 10px;
   background: var(--surface-chrome);
   color: var(--text-secondary);
 }

@@ -10,6 +10,7 @@
   padding: 0;
   border-color: var(--border-card);
   background: var(--surface-card);
+  border-radius: 16px;
 }
 
 .profile-cover {
@@ -30,7 +31,7 @@
   content: "";
   position: absolute;
   pointer-events: none;
-  border: 1px solid rgba(74, 124, 89, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.14);
   width: 52%;
   height: 170%;
   top: -52%;
@@ -60,9 +61,9 @@
   align-items: center;
   gap: 7px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 10px;
   padding: 0 11px;
-  background: rgba(18, 19, 22, 0.92);
+  background: rgba(24, 24, 24, 0.92);
   color: var(--text-primary);
   font-size: 11px;
   font-weight: 600;
@@ -109,7 +110,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 10px;
   background: var(--surface-chrome);
   color: var(--text-primary);
   transition: background-color 140ms ease, border-color 140ms ease;
@@ -136,6 +137,7 @@
 .premium-profile-page .profile-detail-card,
 .premium-profile-page .profile-account,
 .premium-profile-page .profile-groups-list {
+  border-radius: 16px;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
@@ -188,7 +190,7 @@
   overflow: hidden;
   margin-bottom: 22px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 16px;
   background: var(--canvas);
 }
 
@@ -277,7 +279,7 @@
   gap: 12px;
   padding: 13px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 12px;
   background: var(--canvas);
 }
 
@@ -320,7 +322,7 @@
 }
 
 .text-danger-action:hover {
-  color: #C4525F;
+  color: var(--semantic-expense);
 }
 
 .crop-controls {
@@ -350,7 +352,7 @@
 
 .crop-controls input {
   width: 100%;
-  accent-color: var(--semantic-income);
+  accent-color: var(--blue);
 }
 
 .username-field {
@@ -404,7 +406,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(10, 11, 14, 0.75);
+  background: rgba(10, 10, 10, 0.75);
   animation: route-enter 150ms ease-out both;
 }
 
@@ -412,7 +414,7 @@
   width: min(420px, 100%);
   padding: 22px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 16px;
   background: var(--surface-card);
 }
 
@@ -441,6 +443,6 @@
   align-items: end;
   padding: 28px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-xs);
+  border-radius: 16px;
   background: var(--surface-card);
 }
