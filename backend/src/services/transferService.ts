@@ -17,6 +17,7 @@ export type PiggyTransferResult = { piggy: PiggyBank; transaction: Transaction }
 function atomicPiggyTransfer(input: { piggyId: string; accountId: string; amount: number; direction: "TO_PIGGY" | "FROM_PIGGY"; date?: string; description?: string }, userId: string): PiggyTransferResult {
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("Informe um valor maior que zero.");
   const amountInCents = toCents(input.amount);
+  if (amountInCents <= 0) throw new Error("Informe um valor de pelo menos um centavo.");
   const amount = fromCents(amountInCents);
   const piggy = mockDatabase.piggyBanks.find((item) => item.id === input.piggyId);
   if (!piggy || piggy.userId !== userId) throw new AppError(404, "PIGGY_NOT_FOUND", "Porquinho não encontrado.");
@@ -80,6 +81,7 @@ export type GroupFundTransferResult = { group: Group; contribution: GroupContrib
 export function transferAccountToGroupFund(userId: string, groupId: string, sourceAccountId: string, amountInput: number, date = day()): GroupFundTransferResult {
   if (!Number.isFinite(amountInput) || amountInput <= 0) throw new Error("Informe um valor maior que zero.");
   const amountInCents = toCents(amountInput);
+  if (amountInCents <= 0) throw new Error("Informe um valor de pelo menos um centavo.");
   const amount = fromCents(amountInCents);
   const group = mockDatabase.groups.find((item) => item.id === groupId);
   if (!group || !group.members.some((member) => member.userId === userId && member.status === "ACTIVE"))
@@ -118,6 +120,7 @@ export function transferBetweenAccounts(userId: string, sourceAccountId: string,
   if (sourceAccountId === destinationAccountId) throw new Error("Escolha contas diferentes.");
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Informe um valor maior que zero.");
   const normalizedAmount = fromCents(toCents(amount));
+  if (normalizedAmount <= 0) throw new Error("Informe um valor de pelo menos um centavo.");
   const source = mockDatabase.accounts.find((item) => item.id === sourceAccountId && item.userId === userId);
   const destination = mockDatabase.accounts.find((item) => item.id === destinationAccountId && item.userId === userId);
   if (!source || !destination) throw new AppError(404, "ACCOUNT_NOT_FOUND", "Conta não encontrada.");
@@ -155,6 +158,7 @@ export type GroupExpenseResult = {
 export function registerGroupExpense(userId: string, groupId: string, input: GroupExpenseInput): GroupExpenseResult {
   if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error("Informe um valor maior que zero.");
   const amountInCents = toCents(input.amount);
+  if (amountInCents <= 0) throw new Error("Informe um valor de pelo menos um centavo.");
   const amount = fromCents(amountInCents);
   const description = input.description.trim();
   if (!description) throw new Error("Informe uma descrição para a despesa.");

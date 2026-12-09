@@ -57,7 +57,7 @@ import {
 import { profileUpdateSchema, usernameCheckSchema } from "../core/authSchemas.js";
 import { safeIdentity } from "../services/authService.js";
 import { AppError } from "../core/appError.js";
-import { fromCents, sumInCents } from "../core/money.js";
+import { fromCents, sumInCents, toCents } from "../core/money.js";
 import { cardInvoices, installmentSchedule, invoiceReferenceForPurchase, payCardInvoice } from "../services/creditCardService.js";
 import { cofrinRpc, usesSupabaseAuth } from "../infrastructure/supabaseClient.js";
 import { cacheRemoteProfile, loadRemoteProfile, type RemoteProfile } from "../services/supabaseIdentity.js";
@@ -70,7 +70,8 @@ const settlementsFor = (group: import("../core/types.js").Group) => {
   const paid = new Map(group.settlements.map((item) => [item.id, item]));
   return calculateSettlements(calculateGroupBalances(group)).map((item) => {
     const id = `${item.fromUserId}-${item.toUserId}`;
-    const previous = paid.get(id);
+    const stored = paid.get(id);
+    const previous = stored && toCents(stored.amount) === toCents(item.amount) ? stored : undefined;
     return {
       ...item,
       id,
@@ -156,7 +157,9 @@ export async function createTransaction(req: Request, res: Response) {
   if (value.paymentMethod !== "CREDIT" && accountById(value.accountId).userId !== userId) throw new AppError(404, "ACCOUNT_NOT_FOUND", "Conta não encontrada.");
   const creditCard = value.paymentMethod === "CREDIT" ? mockDatabase.creditCards.find((card) => card.id === value.accountId && card.userId === userId) : undefined;
   if (value.paymentMethod === "CREDIT" && !creditCard) throw new AppError(404, "CREDIT_CARD_NOT_FOUND", "Cartão não encontrado.");
-  if (value.type === "EXPENSE" && value.paymentMethod !== "CREDIT" && value.amount > accountBalance(value.accountId)) throw new Error("Saldo insuficiente nesta conta.");
+  const status = value.status ?? (value.type === "INCOME" ? "RECEIVED" : "PAID");
+  if (value.type === "EXPENSE" && (status === "PAID" || status === "RECEIVED") && value.paymentMethod !== "CREDIT" && value.amount > accountBalance(value.accountId))
+    throw new AppError(400, "INSUFFICIENT_BALANCE", "Saldo insuficiente nesta conta.");
   const stamp = now();
   const base = {
     userId,

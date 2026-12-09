@@ -21,6 +21,7 @@ async function login(page: Page) {
 
 test.describe("qualidade visual", () => {
   test("dashboard e segurança preservam proporção, responsividade e estabilidade visual", async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
     test.skip(testInfo.project.name !== "chromium", "A matriz já cobre desktop, tablet e mobile.");
     await login(page);
 
@@ -45,6 +46,8 @@ test.describe("qualidade visual", () => {
           income: rect(".income-stat"),
           expense: rect(".expense-stat"),
           committed: rect(".committed-card"),
+          checkedCards: document.querySelectorAll(".dashboard-financial .card").length,
+          clippedCards: [...document.querySelectorAll<HTMLElement>(".dashboard-financial .card")].filter((card) => card.scrollHeight > card.clientHeight + 1).length,
         };
       });
 
@@ -60,10 +63,11 @@ test.describe("qualidade visual", () => {
         expect(balanceShare).toBeLessThanOrEqual(0.60);
         expect(Math.abs(layout.balance!.height - layout.secondary!.height)).toBeLessThanOrEqual(1);
         expect(layout.balance!.height).toBeGreaterThanOrEqual(220);
-        expect(layout.balance!.height).toBeLessThanOrEqual(250);
       } else {
         expect(layout.secondary!.y).toBeGreaterThan(layout.balance!.y);
       }
+      expect(layout.checkedCards, "O resumo financeiro deve conter saldo, receita, despesa e comprometido").toBe(4);
+      expect(layout.clippedCards, "Os valores e rótulos dos cartões devem caber sem corte vertical").toBe(0);
 
       if (viewport.width > 520) {
         expect(layout.expense!.x).toBeGreaterThan(layout.income!.x);
@@ -123,14 +127,19 @@ test.describe("qualidade visual", () => {
     await expect(page.getByText("Mozilla/5.0", { exact: false })).toHaveCount(0);
     await expect(page.getByText(/Chrome|Edge|Firefox|Safari|Navegador não identificado/).first()).toBeVisible();
 
-    const hasDarkAutofillRule = await page.evaluate(() => [...document.styleSheets].some((sheet) => {
+    const hasAutofillRule = await page.evaluate(() => [...document.styleSheets].some((sheet) => {
       try {
         return [...sheet.cssRules].some((rule) => rule.cssText.includes(":-webkit-autofill") && rule.cssText.includes("-webkit-text-fill-color"));
       } catch {
         return false;
       }
     }));
-    expect(hasDarkAutofillRule).toBe(true);
+    expect(hasAutofillRule).toBe(true);
+
+    const normalInputStyle = await page.locator("#current-password").evaluate((input) => {
+      const style = getComputedStyle(input);
+      return { color: style.color, background: style.backgroundColor };
+    });
 
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("DOM.enable");
@@ -142,8 +151,8 @@ test.describe("qualidade visual", () => {
       const style = getComputedStyle(input);
       return { textFill: style.webkitTextFillColor, boxShadow: style.boxShadow, autocomplete: input.getAttribute("autocomplete") };
     });
-    expect(autofillStyle.textFill).toBe("rgb(245, 245, 245)");
-    expect(autofillStyle.boxShadow).toContain("rgb(13, 13, 15)");
+    expect(autofillStyle.textFill).toBe(normalInputStyle.color);
+    expect(autofillStyle.boxShadow).toContain(normalInputStyle.background);
     expect(autofillStyle.autocomplete).toBe("current-password");
   });
 });

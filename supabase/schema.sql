@@ -1,6 +1,6 @@
--- Cofrin canonical PostgreSQL contract (fresh databases).
--- Authentication is owned by the Cofrin API, not Supabase Auth. Every monetary
--- value is persisted as integer cents; adapters convert only at the API boundary.
+-- Historical PostgreSQL contract from the former API-owned authentication.
+-- Preserve as source history; do not apply to the current Supabase Auth database.
+-- The current contract is defined by the 20261207/20261208 migrations in migrations/.
 create extension if not exists "pgcrypto";
 
 create type user_status as enum ('ACTIVE', 'DISABLED');

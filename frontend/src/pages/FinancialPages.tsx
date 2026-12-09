@@ -7,6 +7,7 @@ import { useAppData } from "../app/data";
 import { useAuth } from "../app/auth";
 import { ApiError } from "../app/api";
 import { budgetFormSchema } from "../app/schemas";
+import { serializeCsv } from "../app/csv";
 import type { AuthSession, Transaction } from "../app/types";
 import { budgetStatus, formatCurrency, formatDate, formatShortDate, percent } from "../app/format";
 import { accountName, budgetSpent, cardInvoiceSummary, categoryName, spendingByCategory, transactionTotals } from "../app/selectors";
@@ -705,13 +706,10 @@ export function EnhancedReports() {
       ...value,
     }));
   const download = () => {
-    const csv = [
-      "Data,Descrição,Tipo,Categoria,Conta,Status,Valor",
-      ...transactions.map(
-        (item) =>
-          `${item.date},${item.description},${item.type},${categoryName(item.categoryId)},${accountName(item.accountId)},${item.status},${item.amount}`,
-      ),
-    ].join("\n");
+    const csv = serializeCsv([
+      ["Data", "Descrição", "Tipo", "Categoria", "Conta", "Status", "Valor"],
+      ...transactions.map((item) => [item.date, item.description, item.type, categoryName(item.categoryId), accountName(item.accountId), item.status, item.amount]),
+    ]);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     link.download = "cofrin-lancamentos.csv";

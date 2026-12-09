@@ -42,4 +42,23 @@ describe("account ledger", () => {
     expect(incomeAfter).toBe(incomeBefore);
     expect(expenseAfter).toBe(expenseBefore);
   });
+
+  it("does not spend pending or overdue amounts until they are settled", () => {
+    snapshot();
+    const before = accountBalance("main");
+    const expense = transaction({ amount: 500, status: "PENDING" });
+    mockDatabase.transactions.unshift(expense, transaction({ type: "INCOME", amount: 800, status: "PENDING" }), transaction({ amount: 10, status: "OVERDUE" }));
+    expect(accountBalance("main")).toBe(before);
+    expense.status = "PAID";
+    expect(accountBalance("main")).toBe(before - 500);
+  });
+
+  it("sums decimal values in cents and restricts listed accounts to their owner", () => {
+    snapshot();
+    const before = accountBalance("main");
+    mockDatabase.transactions.unshift(transaction({ type: "INCOME", amount: 0.1, status: "RECEIVED" }), transaction({ type: "INCOME", amount: 0.2, status: "RECEIVED" }));
+    expect(accountBalance("main")).toBe(before + 0.3);
+    const own = mockDatabase.accounts.filter((account) => account.userId === SEED_USER_IDS.joao);
+    expect(accountsWithBalances(SEED_USER_IDS.joao).map((account) => account.id)).toEqual(own.map((account) => account.id));
+  });
 });

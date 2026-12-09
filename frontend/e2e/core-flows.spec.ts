@@ -8,8 +8,7 @@ async function login(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/dashboard/);
 }
 
-test("login protege e abre a dashboard", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile", "O mesmo fluxo de autenticação já é coberto no projeto Chromium.");
+test("login protege e abre a dashboard", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login/);
   await login(page);
@@ -35,10 +34,16 @@ test("navegação financeira principal permanece funcional", async ({ page }, te
 });
 
 test("logout volta a bloquear uma rota protegida", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === "mobile", "O menu da conta usa um fluxo móvel específico.");
   await login(page);
-  await page.getByRole("button", { name: "Abrir menu da conta" }).click();
-  await page.getByRole("button", { name: "Sair" }).click();
+  if (testInfo.project.name === "mobile") {
+    await page.getByRole("button", { name: "Mais opções" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Configurações" }).click();
+    await page.getByRole("tab", { name: "Segurança" }).click();
+    await page.getByRole("button", { name: "Sair do Cofrin" }).click();
+  } else {
+    await page.getByRole("button", { name: "Abrir menu da conta" }).click();
+    await page.getByRole("button", { name: "Sair", exact: true }).click();
+  }
   await expect(page).toHaveURL(/\/login/);
   await page.goto("/profile");
   await expect(page).toHaveURL(/\/login/);

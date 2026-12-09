@@ -13,7 +13,7 @@ const MAX_DIMENSION = 8_000;
 type ImageKind = "avatar" | "cover";
 
 function numericField(value: unknown, fallback: number, minimum: number, maximum: number) {
-  const parsed = typeof value === "string" ? Number(value) : NaN;
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
   return Number.isFinite(parsed) ? Math.min(maximum, Math.max(minimum, parsed)) : fallback;
 }
 
@@ -122,6 +122,19 @@ function bundleFiles(req: Request) {
   return { avatar: files.avatar?.[0], cover: files.cover?.[0] };
 }
 
+function cropOptions(value: unknown): Record<string, unknown> {
+  if (value === undefined || value === "") return {};
+  let parsed: unknown;
+  try {
+    parsed = typeof value === "string" ? JSON.parse(value) : value;
+  } catch {
+    throw new AppError(400, "PROFILE_CROP_INVALID", "Os dados de recorte da imagem são inválidos.");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new AppError(400, "PROFILE_CROP_INVALID", "Os dados de recorte da imagem são inválidos.");
+  return parsed as Record<string, unknown>;
+}
+
 /** Saves identity, avatar and cover as one logical profile operation. */
 export async function saveProfileBundle(req: Request, res: Response) {
   const current = await profileRepository.findByUserId(req.auth!.user.id);
@@ -143,8 +156,8 @@ export async function saveProfileBundle(req: Request, res: Response) {
   if (coverAction === "REPLACE" && !files.cover) throw new AppError(400, "COVER_INVALID", "Selecione uma imagem para a capa.");
   if (files.avatar && files.avatar.size > 5 * 1024 * 1024) throw new AppError(413, "AVATAR_TOO_LARGE", "A foto deve ter no máximo 5 MB.");
 
-  const avatarCrop = req.body.avatarCrop ? JSON.parse(String(req.body.avatarCrop)) as Record<string, unknown> : {};
-  const coverCrop = req.body.coverCrop ? JSON.parse(String(req.body.coverCrop)) as Record<string, unknown> : {};
+  const avatarCrop = cropOptions(req.body.avatarCrop);
+  const coverCrop = cropOptions(req.body.coverCrop);
   const [processedAvatar, processedCover] = await Promise.all([
     avatarAction === "REPLACE" ? processProfileImage(files.avatar, avatarCrop, "avatar") : undefined,
     coverAction === "REPLACE" ? processProfileImage(files.cover, coverCrop, "cover") : undefined,

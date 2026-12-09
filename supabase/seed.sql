@@ -1,2 +1,2 @@
--- Seed intentionally holds no user data. Create an auth user first, then use the
--- demo fixtures from backend/src/data/mockDatabase.ts during development.
+-- Historical empty seed; no user data is inserted by this file.
+-- Current demo fixtures live in backend/tests/fixtures/ and are for isolated tests only.

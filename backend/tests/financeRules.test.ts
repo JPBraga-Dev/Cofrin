@@ -18,4 +18,9 @@ describe('personal finance rules',()=>{
   it('calculates forecast and handles no contribution',()=>{expect(calculateEstimatedCompletion(1000,400,200,new Date('2026-01-01')).monthsRemaining).toBe(3);expect(calculateEstimatedCompletion(1000,400,0).estimatedDate).toBeNull()});
   it('calculates every budget status and savings rate',()=>{expect(calculateBudgetStatus(79,100)).toBe('SAFE');expect(calculateBudgetStatus(90,100)).toBe('WARNING');expect(calculateBudgetStatus(100,100)).toBe('LIMIT');expect(calculateBudgetStatus(110,100)).toBe('EXCEEDED');expect(calculateSavingsRate(1000,350)).toBe(65)});
   it('recognizes a completed goal',()=>expect(calculateEstimatedCompletion(1000,1000,100).completed).toBe(true));
+  it('keeps month-end goal forecasts in the expected month, including leap years',()=>{
+    expect(calculateEstimatedCompletion(100,0,100,new Date('2026-01-31T12:00:00Z')).estimatedDate).toBe('2026-02-28');
+    expect(calculateEstimatedCompletion(100,0,100,new Date('2028-01-31T12:00:00Z')).estimatedDate).toBe('2028-02-29');
+    expect(calculateEstimatedCompletion(100,0,50,new Date('2026-12-31T12:00:00Z')).estimatedDate).toBe('2027-02-28');
+  });
 });

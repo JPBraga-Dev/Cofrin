@@ -66,4 +66,13 @@ describe("group fund contributions", () => {
     expect(mockDatabase.transactions).toHaveLength(transactionsBefore);
     expect(group().contributions).toHaveLength(contributionsBefore);
   });
+
+  it("rejects a positive amount that rounds to zero cents without creating a contribution", () => {
+    snapshot();
+    const transactionsBefore = mockDatabase.transactions.length;
+    const contributionsBefore = group().contributions.length;
+    expect(() => transferAccountToGroupFund(SEED_USER_IDS.joao, "g1", "main", 0.001)).toThrow(/centavo/i);
+    expect(mockDatabase.transactions).toHaveLength(transactionsBefore);
+    expect(group().contributions).toHaveLength(contributionsBefore);
+  });
 });

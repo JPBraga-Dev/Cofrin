@@ -1,3 +1,3 @@
 -- HISTORICAL MARKER ONLY. Do not apply to a new installation.
--- The former Supabase-Auth social migration was retired when Cofrin-owned
--- authentication became authoritative. Use ../schema.sql for fresh databases.
+-- This marker belongs to the former architecture. The current contract uses
+-- Supabase Auth and the 20261207/20261208 migrations; do not apply ../schema.sql.

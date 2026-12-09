@@ -11,8 +11,29 @@ $sourcePaths = @(
   "frontend/vitest.config.ts", "frontend/playwright.config.ts", "frontend/eslint.config.js",
   "frontend/.env.example", "frontend/vercel.json", "render.yaml", "frontend/public", "backend/src", "backend/tests", "backend/package.json",
   "backend/tsconfig.json", "backend/eslint.config.js", "backend/vitest.config.ts", "backend/certs", "backend/.env.example",
-  "supabase", "scripts", ".gitignore", ".npmignore", "package.json", "package-lock.json"
+  "supabase", "scripts", ".gitignore", ".npmignore", "package.json", "package-lock.json", "README.md"
 )
+
+function Copy-SourceItem {
+  param([string]$Source, [string]$Destination)
+
+  $item = Get-Item -Force -LiteralPath $Source
+  if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { return }
+  if ($item.PSIsContainer) {
+    if ($item.Name -in @(".git", ".temp", ".vercel", "node_modules", "dist", "coverage", "test-results", "playwright-report")) { return }
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+    foreach ($child in Get-ChildItem -Force -LiteralPath $Source) {
+      Copy-SourceItem -Source $child.FullName -Destination (Join-Path $Destination $child.Name)
+    }
+    return
+  }
+
+  if (($item.Name -eq ".env" -or $item.Name.StartsWith(".env.")) -and $item.Name -ne ".env.example") { return }
+  if ($item.Name -match '\.(log|tsbuildinfo|zip|tgz)$') { return }
+  $destinationParent = Split-Path $Destination -Parent
+  New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null
+  Copy-Item -LiteralPath $Source -Destination $Destination -Force
+}
 
 New-Item -ItemType Directory -Path $packageRoot | Out-Null
 try {
@@ -20,9 +41,7 @@ try {
     $source = Join-Path $repositoryRoot $relativePath
     if (-not (Test-Path -LiteralPath $source)) { continue }
     $destination = Join-Path $packageRoot $relativePath
-    $destinationParent = Split-Path $destination -Parent
-    New-Item -ItemType Directory -Force -Path $destinationParent | Out-Null
-    Copy-Item -LiteralPath $source -Destination $destination -Recurse -Force
+    Copy-SourceItem -Source $source -Destination $destination
   }
 
   if (Test-Path -LiteralPath $outputPath) { Remove-Item -LiteralPath $outputPath -Force }

@@ -91,7 +91,7 @@ export function acceptRequest(userId: string, id: string) {
   return request;
 }
 export function setRequestStatus(userId: string, id: string, status: "DECLINED" | "CANCELLED") {
-  const request = mockDatabase.friendRequests.find((item) => item.id === id && item.status === "PENDING" && (item.senderId === userId || item.receiverId === userId));
+  const request = mockDatabase.friendRequests.find((item) => item.id === id && item.status === "PENDING" && (status === "DECLINED" ? item.receiverId === userId : item.senderId === userId));
   if (!request) throw new Error("Solicitação não encontrada.");
   request.status = status; request.updatedAt = timestamp(); return request;
 }
@@ -113,12 +113,34 @@ export function ensureGroupConversation(groupId: string, userId: string) {
   const group = mockDatabase.groups.find((item) => item.id === groupId && item.members.some((member) => member.userId === userId && member.status === "ACTIVE"));
   if (!group) throw new AppError(404, "GROUP_NOT_FOUND", "Grupo não encontrado.");
   const existing = mockDatabase.conversations.find((item) => item.type === "GROUP" && item.groupId === groupId);
-  if (existing) return existing;
+  if (existing) { syncGroupConversation(existing); return existing; }
   const conversation: Conversation = { id: crypto.randomUUID(), type: "GROUP", groupId, createdAt: timestamp(), updatedAt: timestamp() };
   mockDatabase.conversations.push(conversation);
   group.members.filter((member) => member.status === "ACTIVE").forEach((member) => mockDatabase.conversationMembers.push({ conversationId: conversation.id, userId: member.userId, joinedAt: timestamp(), lastReadAt: member.userId === userId ? timestamp() : undefined }));
   return conversation;
 }
+function syncGroupConversation(conversation: Conversation) {
+  const group = mockDatabase.groups.find((item) => item.id === conversation.groupId);
+  if (!group) return;
+  const active = group.members.filter((member) => member.status === "ACTIVE");
+  const activeIds = new Set(active.map((member) => member.userId));
+  mockDatabase.conversationMembers = mockDatabase.conversationMembers.filter((member) => member.conversationId !== conversation.id || activeIds.has(member.userId));
+  for (const member of active) {
+    if (!mockDatabase.conversationMembers.some((item) => item.conversationId === conversation.id && item.userId === member.userId))
+      mockDatabase.conversationMembers.push({ conversationId: conversation.id, userId: member.userId, joinedAt: member.joinedAt });
+  }
+}
+function activeConversationMember(userId: string, conversationId: string) {
+  const conversation = mockDatabase.conversations.find((item) => item.id === conversationId);
+  if (!conversation) return undefined;
+  if (conversation.type === "GROUP") {
+    const group = mockDatabase.groups.find((item) => item.id === conversation.groupId);
+    if (!group?.members.some((member) => member.userId === userId && member.status === "ACTIVE")) return undefined;
+    syncGroupConversation(conversation);
+  }
+  return mockDatabase.conversationMembers.find((member) => member.conversationId === conversationId && member.userId === userId);
+}
+
 export function conversationView(conversation: Conversation, userId: string) {
   const members = mockDatabase.conversationMembers.filter((member) => member.conversationId === conversation.id);
   const latest = mockDatabase.messages.filter((message) => message.conversationId === conversation.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -128,13 +150,13 @@ export function conversationView(conversation: Conversation, userId: string) {
   const other = profileById(members.find((member) => member.userId !== userId)?.userId ?? userId)!;
   return { ...conversation, title: other.displayName, subtitle: `@${other.username}`, avatarUserId: other.userId, avatarUrl: avatarUrlFor(other.avatarPath, other.avatarVersion), memberIds: members.map((member) => member.userId), lastMessage: latest, unreadCount };
 }
-export const listConversations = (userId: string) => mockDatabase.conversations.filter((conversation) => mockDatabase.conversationMembers.some((member) => member.conversationId === conversation.id && member.userId === userId)).map((conversation) => conversationView(conversation, userId)).sort((a, b) => (b.lastMessage?.createdAt ?? b.updatedAt).localeCompare(a.lastMessage?.createdAt ?? a.updatedAt));
+export const listConversations = (userId: string) => mockDatabase.conversations.filter((conversation) => activeConversationMember(userId, conversation.id)).map((conversation) => conversationView(conversation, userId)).sort((a, b) => (b.lastMessage?.createdAt ?? b.updatedAt).localeCompare(a.lastMessage?.createdAt ?? a.updatedAt));
 export function listMessages(userId: string, conversationId: string) {
-  if (!mockDatabase.conversationMembers.some((member) => member.conversationId === conversationId && member.userId === userId)) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada.");
+  if (!activeConversationMember(userId, conversationId)) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada.");
   return mockDatabase.messages.filter((message) => message.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 export function sendMessage(userId: string, conversationId: string, content: string) {
-  if (!mockDatabase.conversationMembers.some((member) => member.conversationId === conversationId && member.userId === userId)) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada.");
+  if (!activeConversationMember(userId, conversationId)) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada.");
   const text = content.trim(); if (!text || text.length > 2000) throw new Error("A mensagem precisa ter entre 1 e 2000 caracteres.");
   const message = { id: crypto.randomUUID(), conversationId, senderId: userId, content: text, createdAt: timestamp() }; mockDatabase.messages.push(message);
   const conversation = mockDatabase.conversations.find((item) => item.id === conversationId)!; conversation.updatedAt = message.createdAt;
@@ -142,6 +164,6 @@ export function sendMessage(userId: string, conversationId: string, content: str
   mockDatabase.conversationMembers.filter((member) => member.conversationId === conversationId && member.userId !== userId).forEach((member) => notify(member.userId, conversation.type === "GROUP" ? "GROUP_MESSAGE" : "DIRECT_MESSAGE", conversation.type === "GROUP" ? `Mensagem em ${group?.name ?? "grupo"}` : "Nova mensagem", text.slice(0, 90), conversation.type === "GROUP" ? `/groups/${conversation.groupId}?tab=conversation` : `/social?tab=conversations&conversation=${conversationId}`));
   return message;
 }
-export function markRead(userId: string, conversationId: string) { const member = mockDatabase.conversationMembers.find((item) => item.conversationId === conversationId && item.userId === userId); if (!member) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada."); member.lastReadAt = timestamp(); return member; }
+export function markRead(userId: string, conversationId: string) { const member = activeConversationMember(userId, conversationId); if (!member) throw new AppError(404, "CONVERSATION_NOT_FOUND", "Conversa não encontrada."); member.lastReadAt = timestamp(); return member; }
 
 export function assertUsernameSyntax(value: string) { return validateUsernameSyntax(value); }

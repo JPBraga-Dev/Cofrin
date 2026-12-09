@@ -25,6 +25,10 @@ export function createSplits(
   splitType: GroupExpense["splitType"],
   input: SplitInput[] = [],
 ): GroupExpenseSplit[] {
+  if (!memberIds.length) throw new Error("Informe pelo menos um participante na divisão.");
+  if (new Set(memberIds).size !== memberIds.length) throw new Error("A divisão contém participantes repetidos.");
+  if (splitType !== "EQUAL" && (input.length !== memberIds.length || input.some((item) => !memberIds.includes(item.userId))))
+    throw new Error("Os participantes da divisão não correspondem ao grupo informado.");
   const raw =
     splitType === "EQUAL"
       ? splitEvenly(amount, memberIds)

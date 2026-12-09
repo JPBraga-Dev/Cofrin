@@ -1,2 +1,2 @@
 -- HISTORICAL ONLY. Do not apply to a new installation.
--- The canonical fresh-database contract is ../schema.sql and uses Cofrin-owned auth.
+-- The current contract uses Supabase Auth and the 20261207/20261208 migrations.

@@ -9,7 +9,11 @@ const day = () => stamp().slice(0, 10);
 
 export function addMonths(date: string, offset: number) {
   const value = new Date(`${date}T12:00:00Z`);
+  const originalDay = value.getUTCDate();
+  value.setUTCDate(1);
   value.setUTCMonth(value.getUTCMonth() + offset);
+  const lastDay = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth() + 1, 0)).getUTCDate();
+  value.setUTCDate(Math.min(originalDay, lastDay));
   return value.toISOString().slice(0, 10);
 }
 
@@ -35,6 +39,8 @@ export function invoiceCycle(referenceMonth: string, card: Pick<CreditCard, "clo
 
 export function installmentSchedule(amount: number, count: number, purchaseDate: string, card: CreditCard) {
   const total = toCents(amount);
+  if (!Number.isInteger(count) || count < 1 || count > 60 || total < count)
+    throw new AppError(400, "INSTALLMENTS_INVALID", "Cada parcela deve ter pelo menos um centavo, em até 60 parcelas.");
   const base = Math.floor(total / count);
   const remainder = total % count;
   return Array.from({ length: count }, (_, index) => {
@@ -97,6 +103,7 @@ export function payCardInvoice(userId: string, cardId: string, referenceMonth: s
   const account = mockDatabase.accounts.find((item) => item.id === accountId && item.userId === userId);
   if (!account) throw new AppError(404, "ACCOUNT_NOT_FOUND", "Conta não encontrada.");
   const amount = fromCents(toCents(amountInput ?? invoice.remainingAmount));
+  if (toCents(amount) <= 0) throw new AppError(400, "AMOUNT_INVALID", "O pagamento deve ser de pelo menos um centavo.");
   if (toCents(amount) > toCents(invoice.remainingAmount)) throw new Error("O pagamento não pode superar o saldo da fatura.");
   if (toCents(amount) > toCents(accountBalance(account.id))) throw new Error("Saldo insuficiente nesta conta.");
   const createdAt = stamp();

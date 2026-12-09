@@ -3,6 +3,7 @@ import multer from "multer";
 import { ZodError } from "zod";
 import { AppError } from "../core/appError.js";
 import { audit } from "../services/auditService.js";
+import { databaseContext } from "../data/databaseContext.js";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (res.headersSent) return;
@@ -16,7 +17,8 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
   if (error instanceof AppError) {
-    if (error.status === 403) audit("AUTHORIZATION_DENIED", _req.auth?.user.id, { method: _req.method, path: _req.path });
+    if (error.status === 403 && (process.env.NODE_ENV === "test" || databaseContext.getStore()))
+      audit("AUTHORIZATION_DENIED", _req.auth?.user.id, { method: _req.method, path: _req.path });
     res.status(error.status).json({ error: { code: error.code, message: error.message } });
     return;
   }
