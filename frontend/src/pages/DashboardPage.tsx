@@ -11,17 +11,7 @@ import {
   Plus,
   Wallet,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { CashFlowChart, CategoryDistribution } from "../components/FinanceCharts";
 import { useNavigate } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import {
@@ -31,7 +21,6 @@ import {
   MoneyValue,
   PageHeader,
   Progress,
-  categoryToneColor,
 } from "../components/ui";
 import { dashboardEntrance, motionTokens } from "../components/motion";
 import { useAppData } from "../app/data";
@@ -142,10 +131,6 @@ export function DashboardPage() {
     .slice(0, 4);
   const allCategories = spendingByCategory(monthTransactions).sort(
     (a, b) => b.amount - a.amount,
-  );
-  const totalCategorySpend = allCategories.reduce(
-    (total, item) => total + item.amount,
-    0,
   );
   const categories =
     allCategories.length > 4
@@ -312,53 +297,9 @@ export function DashboardPage() {
             </p>
           </div>
         </div>
-        <div className="dashboard-flow">
+        <div className="dashboard-flow renewed-charts">
           <Card className="flow-card">
-            {flow.length ? (
-              <ResponsiveContainer width="100%" height={276}>
-                <BarChart data={flow} barGap={5}>
-                  <XAxis
-                    dataKey="day"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: "#9CA3AF", fontSize: 11 }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: "#9CA3AF", fontSize: 10 }}
-                    width={40}
-                  />
-                  <Tooltip
-                    cursor={{ fill: "#23262E" }}
-                    contentStyle={{
-                      background: "#1A1C21",
-                      border: "1px solid #2A2D35",
-                      borderRadius: 2,
-                      color: "#F3F4F6",
-                    }}
-                    formatter={(value: number) => formatCurrency(value, hidden)}
-                  />
-                  <Bar
-                    dataKey="income"
-                    name="Receitas"
-                    fill="#4A7C59"
-                    radius={[0, 0, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="expense"
-                    name="Despesas"
-                    fill="#9E3B46"
-                    radius={[0, 0, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyState
-                title="Sem movimentações neste período"
-                detail="O fluxo aparece quando houver lançamentos."
-              />
-            )}
+            <CashFlowChart data={flow.map((point) => ({ ...point, label: point.day }))} hidden={hidden} />
           </Card>
           <Card className="category-card">
             <div className="section-heading">
@@ -367,63 +308,7 @@ export function DashboardPage() {
                 <p>Distribuição das despesas do período.</p>
               </div>
             </div>
-            {categories.length ? (
-              <>
-                <div className="category-donut">
-                  <ResponsiveContainer>
-                    <PieChart>
-                      <Pie
-                        data={categories}
-                        dataKey="amount"
-                        innerRadius={47}
-                        outerRadius={66}
-                        stroke="none"
-                      >
-                        {categories.map((item) => (
-                          <Cell
-                            key={item.categoryId}
-                            fill={categoryToneColor(item.categoryId)}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1A1C21",
-                          border: "1px solid #2A2D35",
-                          borderRadius: 2,
-                          color: "#F3F4F6",
-                        }}
-                        formatter={(value: number) =>
-                          formatCurrency(value, hidden)
-                        }
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="category-list">
-                  {categories.map((item) => (
-                    <div className="category-row" key={item.categoryId}>
-                      <i
-                        className="dot"
-                        style={{ background: categoryToneColor(item.categoryId) }}
-                      />
-                      <span>{item.name}</span>
-                      <small>{percent(item.amount, totalCategorySpend)}%</small>
-                      <MoneyValue
-                        amount={item.amount}
-                        hidden={hidden}
-                        size="small"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <EmptyState
-                title="Sem gastos neste período"
-                detail="As despesas aparecerão aqui."
-              />
-            )}
+            <CategoryDistribution categories={categories} hidden={hidden} />
           </Card>
         </div>
       </DashboardSection>

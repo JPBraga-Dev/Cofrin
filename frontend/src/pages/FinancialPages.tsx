@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarDays, Check, Download, KeyRound, LogOut, MonitorSmartphone, Plus, Target, WalletCards } from "lucide-react";
-import { Area, AreaChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CalendarDays, Check, KeyRound, LogOut, MonitorSmartphone, Plus, Target, WalletCards, SlidersHorizontal, ShieldCheck } from "lucide-react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Button, Card, CategoryBadge, ChoiceCard, CurrencyInput, Drawer, DrawerFooter, DrawerHeader, EmptyState, FormHint, FormSection, MoneyValue, PageHeader, PasswordInput, Progress, categoryToneColor } from "../components/ui";
+import { Badge, Button, Card, CategoryBadge, ChoiceCard, CurrencyInput, Drawer, DrawerFooter, DrawerHeader, EmptyState, FormHint, FormSection, MoneyValue, PageHeader, PasswordInput, Progress } from "../components/ui";
 import { useAppData } from "../app/data";
 import { useAuth } from "../app/auth";
 import { ApiError } from "../app/api";
 import { budgetFormSchema } from "../app/schemas";
-import { serializeCsv } from "../app/csv";
 import type { AuthSession, Transaction } from "../app/types";
 import { budgetStatus, formatCurrency, formatDate, formatShortDate, percent } from "../app/format";
-import { accountName, budgetSpent, cardInvoiceSummary, categoryName, spendingByCategory, transactionTotals } from "../app/selectors";
+import { budgetSpent, cardInvoiceSummary, categoryName } from "../app/selectors";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const cardColorClass = (color?: string) => ["carbon", "graphite", "green", "gold", "wine"].includes(color ?? "") ? color! : "carbon";
@@ -677,189 +675,7 @@ export function EnhancedCalendar() {
   );
 }
 
-export function EnhancedReports() {
-  const { transactions, accounts, cards, hidden } = useAppData();
-  const totals = transactionTotals(transactions);
-  const categories = spendingByCategory(transactions);
-  const chart = Object.entries(
-    transactions.reduce<Record<string, { income: number; expense: number }>>(
-      (result, item) => {
-        const key = item.date.slice(0, 7);
-        const current = result[key] ?? { income: 0, expense: 0 };
-        return {
-          ...result,
-          [key]: {
-            income: current.income + (item.type === "INCOME" ? item.amount : 0),
-            expense:
-              current.expense + (item.type === "EXPENSE" ? item.amount : 0),
-          },
-        };
-      },
-      {},
-    ),
-  )
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, value]) => ({
-      month: new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(
-        new Date(`${month}-01T12:00:00`),
-      ),
-      ...value,
-    }));
-  const download = () => {
-    const csv = serializeCsv([
-      ["Data", "Descrição", "Tipo", "Categoria", "Conta", "Status", "Valor"],
-      ...transactions.map((item) => [item.date, item.description, item.type, categoryName(item.categoryId), accountName(item.creditCardId ?? item.accountId, accounts, cards), item.status, item.amount]),
-    ]);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    link.download = "cofrin-lancamentos.csv";
-    link.click();
-  };
-  return (
-    <>
-      <PageHeader
-        title="Relatórios"
-        description="Resumo e evolução das movimentações oficiais."
-        action={
-          <Button variant="secondary" onClick={download}>
-            <Download size={15} />
-            Exportar CSV
-          </Button>
-        }
-      />
-      <div className="stats">
-        <Card>
-          <span>Receita total</span>
-          <MoneyValue amount={totals.income} type="income" hidden={hidden} />
-        </Card>
-        <Card>
-          <span>Despesa total</span>
-          <MoneyValue amount={totals.expense} type="expense" hidden={hidden} />
-        </Card>
-        <Card>
-          <span>Saldo</span>
-          <MoneyValue amount={totals.income - totals.expense} hidden={hidden} />
-        </Card>
-        <Card>
-          <span>Taxa de economia</span>
-          <strong>
-            {totals.income
-              ? (
-                  ((totals.income - totals.expense) / totals.income) *
-                  100
-                ).toFixed(1)
-              : 0}
-            %
-          </strong>
-        </Card>
-      </div>
-      <div className="report-grid dashboard-section">
-        <Card className="chart-card">
-          <div className="section-heading">
-            <div>
-              <h2>Fluxo e evolução</h2>
-              <p>Receitas e despesas por mês.</p>
-            </div>
-          </div>
-          <ResponsiveContainer width="100%" height="82%">
-            <AreaChart data={chart}>
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: "#9CA3AF", fontSize: 10 }}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: "#9CA3AF", fontSize: 10 }}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: "#1A1C21",
-                  border: "1px solid #2A2D35",
-                  borderRadius: 2,
-                  color: "#F3F4F6",
-                }}
-                formatter={(value: number) => formatCurrency(value, hidden)}
-              />
-              <Area
-                type="monotone"
-                dataKey="income"
-                name="Receitas"
-                stroke="#4A7C59"
-                fill="rgba(74, 124, 89, 0.14)"
-              />
-              <Area
-                type="monotone"
-                dataKey="expense"
-                name="Despesas"
-                stroke="#9E3B46"
-                fill="rgba(158, 59, 70, 0.14)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </Card>
-        <Card>
-          <div className="section-heading">
-            <div>
-              <h2>Categorias</h2>
-              <p>Gastos no período.</p>
-            </div>
-          </div>
-          {categories.length ? (
-            <>
-              <div style={{ height: 180 }}>
-                <ResponsiveContainer>
-                  <PieChart>
-                    <Pie
-                      data={categories}
-                      dataKey="amount"
-                      innerRadius={50}
-                      outerRadius={70}
-                      stroke="none"
-                    >
-                      {categories.map((item) => (
-                        <Cell
-                          fill={categoryToneColor(item.categoryId)}
-                          key={item.categoryId}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        background: "#1A1C21",
-                        border: "1px solid #2A2D35",
-                        borderRadius: 2,
-                        color: "#F3F4F6",
-                      }}
-                      formatter={(value: number) => formatCurrency(value, hidden)}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              {categories.map((item) => (
-                <div className="category-row" key={item.categoryId}>
-                  <i
-                    className="dot"
-                    style={{ background: categoryToneColor(item.categoryId) }}
-                  />
-                  <span>{item.name}</span>
-                  <MoneyValue amount={item.amount} hidden={hidden} size="small" />
-                </div>
-              ))}
-            </>
-          ) : (
-            <EmptyState
-              title="Sem despesas registradas"
-              detail="As categorias aparecem assim que houver saídas lançadas."
-            />
-          )}
-        </Card>
-      </div>
-    </>
-  );
-}
+export { ReportsPage as EnhancedReports } from "./ReportsPage";
 
 function describeSessionDevice(userAgent?: string) {
   if (!userAgent) return "Navegador não identificado";
@@ -892,11 +708,10 @@ function describeLastSeen(lastSeenAt: string) {
 }
 
 export function EnhancedSettings() {
-  const { hidden, setHidden, error, loading, refresh } = useAppData();
+  const { hidden, setHidden, compact, setCompact, error, loading, refresh } = useAppData();
   const { changePassword, listSessions, revokeOtherSessions, logout, user: authenticatedUser } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const [saved, setSaved] = useState(false);
   const [sessions, setSessions] = useState<AuthSession[]>([]);
   const [sessionError, setSessionError] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -909,23 +724,25 @@ export function EnhancedSettings() {
   useEffect(() => { if (tab !== "security") return; void listSessions().then(setSessions).catch(() => setSessionError("Não foi possível carregar suas sessões.")); }, [tab, listSessions]);
   const switchTab = (next: "preferences" | "security") => { const nextParams = new URLSearchParams(params); if (next === "security") nextParams.set("tab", "security"); else nextParams.delete("tab"); setParams(nextParams); };
   return (
-    <div className="settings-page">
+    <div className="settings-page renewed-page">
       <PageHeader
         title="Configurações"
-        description="Controle suas preferências no Cofrin."
+        description="Do seu jeito. Com você no controle."
+        action={<Button variant="secondary" onClick={() => navigate("/profile")}>Ver meu perfil</Button>}
       />
-      <div className="settings-tabs" role="tablist" aria-label="Seções das configurações">
-        <button id="preferences-tab" type="button" role="tab" aria-selected={tab === "preferences"} aria-controls="preferences-panel" className={tab === "preferences" ? "active" : ""} onClick={() => switchTab("preferences")}>Preferências</button>
-        <button id="security-tab" type="button" role="tab" aria-selected={tab === "security"} aria-controls="security-panel" className={tab === "security" ? "active" : ""} onClick={() => switchTab("security")}>Segurança</button>
+      <div className="settings-workspace"><div className="settings-tabs" role="tablist" aria-label="Seções das configurações">
+        <button id="preferences-tab" type="button" role="tab" aria-selected={tab === "preferences"} aria-controls="preferences-panel" className={tab === "preferences" ? "active" : ""} onClick={() => switchTab("preferences")}><SlidersHorizontal size={18} /><span>Preferências<small>Visualização e experiência</small></span></button>
+        <button id="security-tab" type="button" role="tab" aria-selected={tab === "security"} aria-controls="security-panel" className={tab === "security" ? "active" : ""} onClick={() => switchTab("security")}><ShieldCheck size={18} /><span>Segurança<small>Senha e dispositivos</small></span></button>
       </div>
       {tab === "preferences" ? <Card className="settings-list" as="div"><div id="preferences-panel" role="tabpanel" aria-labelledby="preferences-tab">
-        <div className="setting">
+        <div className="analysis-heading"><h2>Sua experiência</h2><p>Ajustes que acompanham sua conta.</p></div><div className="setting">
           <div>
             <strong>Privacidade visual</strong>
             <p>Oculta valores em todos os módulos.</p>
           </div>
           <button
             className={`toggle ${hidden ? "on" : ""}`}
+            role="switch" aria-checked={hidden}
             aria-label="Alternar privacidade visual"
             onClick={() => setHidden(!hidden)}
           >
@@ -942,24 +759,15 @@ export function EnhancedSettings() {
             </p>
           </div>
           <Button variant="secondary" onClick={() => void refresh()}>
-            {saved ? (
-              <>
-                <Check size={15} />
-                Atualizado
-              </>
-            ) : (
-              "Atualizar dados"
-            )}
+            Atualizar dados
           </Button>
         </div>
         <div className="setting">
           <div>
-            <strong>Preferências</strong>
-            <p>As preferências visuais são mantidas somente neste navegador.</p>
+            <strong>Menu compacto</strong>
+            <p>Recolhe o menu lateral para liberar espaço. Preferência salva na sua conta.</p>
           </div>
-          <Button variant="ghost" onClick={() => setSaved(true)}>
-            Salvar
-          </Button>
+          <button className={`toggle ${compact ? "on" : ""}`} role="switch" aria-checked={compact} aria-label="Alternar menu compacto" onClick={() => setCompact(!compact)}><i /></button>
         </div>
       </div></Card> : <div id="security-panel" role="tabpanel" aria-labelledby="security-tab" className="settings-security-grid">
         <Card className="settings-security-card">
@@ -982,6 +790,7 @@ export function EnhancedSettings() {
           <div className="security-actions"><Button variant="secondary" disabled={!sessions.some((session) => !session.current)} onClick={async () => { setSecurityLoading(true); try { await revokeOtherSessions(); setSessions(await listSessions()); setSecurityMessage("Outras sessões encerradas."); } finally { setSecurityLoading(false); } }}>Encerrar outras sessões</Button><Button variant="danger" onClick={async () => { await logout(); navigate("/login", { replace: true }); }}><LogOut size={15} />Sair do Cofrin</Button></div>
         </Card>
       </div>}
+      </div>
     </div>
   );
 }
