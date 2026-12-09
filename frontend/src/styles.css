@@ -3013,7 +3013,6 @@ button.credit-preview {
   background: var(--surface-card);
   color: var(--text-strong);
   border: 1px solid var(--semantic-income);
-  border-left: 3px solid var(--semantic-income);
   border-radius: var(--radius-xs);
   padding: 11px 16px;
   font-size: 12px;
