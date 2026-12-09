@@ -1420,13 +1420,13 @@ header {
   background: var(--surface-card);
   border: 1px solid var(--border-card);
   padding: 20px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-card);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.summary-strip span {
+.summary-strip > div > span:not(.money) {
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
