@@ -92,11 +92,9 @@ Em uma instalação nova, a migração de autenticação deve existir antes do s
 
 ## Confirmação e recuperação por e-mail
 
-Os callbacks usados pela API precisam estar na lista de redirecionamentos permitidos do Supabase:
+Em produção, o Site URL do Supabase é `https://cofrin-jpbraga.vercel.app`. Os callbacks usados pela API precisam estar na lista de redirecionamentos permitidos:
 
 ```text
-http://localhost:5173/api/auth/callback?flow=signup
-http://localhost:5173/api/auth/callback?flow=recovery
 https://cofrin-jpbraga.vercel.app/api/auth/callback?flow=signup
 https://cofrin-jpbraga.vercel.app/api/auth/callback?flow=recovery
 ```
@@ -152,4 +150,8 @@ Foram corrigidos erros reproduzidos em arredondamento/rateio de centavos, parcel
 
 Em 08/12/2026, a API publicada foi atualizada e testada com contas temporárias: login, leitura e gravação de valores, isolamento entre contas, grupos, contribuições, despesas, mensagens, imagens e logout passaram. As contas e os dados temporários foram removidos ao final.
 
-Pendências confirmadas nesta revisão: os callbacks publicados de confirmação e recuperação ainda não estão autorizados no Supabase e retornam para `localhost:3000`; a configuração do SMTP Brevo ainda não foi concluída. Orçamentos na interface são mensais; as opções de API `WEEKLY` e `CUSTOM` não possuem delimitação própria de período implementada. A auditoria completa também aponta três alertas nas ferramentas de teste (`vitest`, `@vitest/mocker` e `tinypool`), fora das dependências de produção.
+Em 09/12/2026, o Site URL e os dois callbacks acima foram configurados no Supabase. Uma verificação com tokens inválidos confirmou que os redirecionamentos de confirmação e recuperação permanecem no domínio publicado; esse teste não comprova a conclusão de uma recuperação de senha real.
+
+Na mesma data, o carregamento inicial foi consolidado em `GET /api/app-state` para reduzir a disputa por conexões. Também foram corrigidos os nomes de contas/cartões e a validação dos participantes de grupos. A suíte do backend passou com 155 testes; a do frontend, com 28. Build e lint passaram. O novo teste E2E de carregamento foi escrito, mas ainda aguarda execução contra a versão publicada; a simulação completa em produção ainda não foi concluída após essas correções.
+
+Pendências confirmadas nesta revisão: a configuração do SMTP Brevo ainda não foi concluída. Orçamentos na interface são mensais; as opções de API `WEEKLY` e `CUSTOM` não possuem delimitação própria de período implementada. A auditoria completa também aponta três alertas nas ferramentas de teste (`vitest`, `@vitest/mocker` e `tinypool`), fora das dependências de produção.

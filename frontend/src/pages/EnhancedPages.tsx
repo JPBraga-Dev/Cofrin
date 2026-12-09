@@ -135,6 +135,7 @@ export function EnhancedTransactions() {
   const {
     transactions,
     accounts,
+    cards,
     hidden,
     createTransaction,
     updateTransaction,
@@ -159,11 +160,11 @@ export function EnhancedTransactions() {
       transactions.filter(
         (item) =>
           (type === "ALL" || item.type === type) &&
-          `${item.description} ${categoryName(item.categoryId)} ${accountName(item.accountId)}`
+          `${item.description} ${categoryName(item.categoryId)} ${accountName(item.creditCardId ?? item.accountId, accounts, cards)}`
             .toLocaleLowerCase("pt-BR")
             .includes(search.toLocaleLowerCase("pt-BR")),
       ),
-    [transactions, search, type],
+    [transactions, accounts, cards, search, type],
   );
   const totals = transactionTotals(transactions);
   const transactionToDelete = transactions.find(
@@ -274,7 +275,7 @@ export function EnhancedTransactions() {
                       />
                     </td>
                     <td>{formatDate(item.date)}</td>
-                    <td>{accountName(item.accountId)}</td>
+                    <td>{accountName(item.creditCardId ?? item.accountId, accounts, cards)}</td>
                     <td>
                       <Status status={item.status} />
                     </td>
@@ -967,6 +968,7 @@ export function EnhancedGroups() {
   const [date, setDate] = useState("");
   const [type, setType] = useState<Group["type"]>("TRIP");
   const [participants, setParticipants] = useState<string[]>([]);
+  const [createError, setCreateError] = useState("");
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const participantOptions = friends;
   const toggleParticipant = (id: string) =>
@@ -1144,6 +1146,11 @@ export function EnhancedGroups() {
           title="Participantes"
           description="Você já será adicionado como organizador. Selecione amigos para este planejamento."
         >
+          {!participantOptions.length ? (
+            <FormHint>Adicione pelo menos um amigo na área Social para criar um grupo.</FormHint>
+          ) : !participants.length && (
+            <FormHint>Adicione pelo menos um amigo aos participantes para criar o grupo.</FormHint>
+          )}
           <div className="choice-grid">
             {participantOptions.map((person) => (
               <ChoiceCard
@@ -1180,30 +1187,41 @@ export function EnhancedGroups() {
         <form
           onSubmit={async (event) => {
             event.preventDefault();
+            setCreateError("");
+            if (!participants.length) return;
             const check = groupFormSchema.safeParse({
               name,
               type,
               targetAmount: Number(target || 1),
               eventDate: date || today(),
             });
-            if (!check.success) return;
-            const item = await createGroup({
-              name,
-              description: description.trim() || "Planejamento compartilhado.",
-              type,
-              targetAmount: Number(target) || undefined,
-              eventDate: date || undefined,
-              participantUserIds: participants,
-            });
-            setHighlightId(item.id);
-            setOpen(false);
-            window.setTimeout(() => setHighlightId(null), 1000);
+            if (!check.success) {
+              setCreateError(check.error.issues[0].message);
+              return;
+            }
+            try {
+              const item = await createGroup({
+                name,
+                description: description.trim() || "Planejamento compartilhado.",
+                type,
+                targetAmount: Number(target) || undefined,
+                eventDate: date || undefined,
+                participantUserIds: participants,
+              });
+              setHighlightId(item.id);
+              setOpen(false);
+              window.setTimeout(() => setHighlightId(null), 1000);
+            } catch (cause) {
+              setCreateError(cause instanceof Error ? cause.message : "Não foi possível criar o grupo. Tente novamente.");
+            }
           }}
         >
+          {createError && <p className="form-error" role="alert">{createError}</p>}
           <DrawerFooter
             onCancel={() => setOpen(false)}
             submitLabel="Criar grupo"
             loading={pending.mutation}
+            disabled={!participants.length}
           />
         </form>
       </Drawer>

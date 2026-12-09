@@ -678,7 +678,7 @@ export function EnhancedCalendar() {
 }
 
 export function EnhancedReports() {
-  const { transactions, hidden } = useAppData();
+  const { transactions, accounts, cards, hidden } = useAppData();
   const totals = transactionTotals(transactions);
   const categories = spendingByCategory(transactions);
   const chart = Object.entries(
@@ -708,7 +708,7 @@ export function EnhancedReports() {
   const download = () => {
     const csv = serializeCsv([
       ["Data", "Descrição", "Tipo", "Categoria", "Conta", "Status", "Valor"],
-      ...transactions.map((item) => [item.date, item.description, item.type, categoryName(item.categoryId), accountName(item.accountId), item.status, item.amount]),
+      ...transactions.map((item) => [item.date, item.description, item.type, categoryName(item.categoryId), accountName(item.creditCardId ?? item.accountId, accounts, cards), item.status, item.amount]),
     ]);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));

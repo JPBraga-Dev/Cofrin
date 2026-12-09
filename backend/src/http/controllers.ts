@@ -114,6 +114,37 @@ const presentGroup = (group: import("../core/types.js").Group) => {
 };
 export const health = (_: Request, res: Response) =>
   res.json({ status: "ok", service: "cofrin-api" });
+export async function getAppState(req: Request, res: Response) {
+  const userId = authUserId(req);
+  const [transactions, piggies, groups, budgets, profile] = await Promise.all([
+    transactionRepository.list(),
+    piggyBankRepository.list(),
+    groupRepository.list(),
+    budgetRepository.list(),
+    safeIdentity(userId, true),
+  ]);
+  const preference = mockDatabase.preferences.find((item) => item.id === userId);
+  // Keep group conversation membership synchronized just like GET /conversations.
+  // The surrounding database middleware persists these effects atomically.
+  const conversations = socialConversations(userId);
+  return ok(res, {
+    transactions: transactions.filter((item) => item.userId === userId),
+    accounts: accountsWithBalances(userId),
+    piggies: piggies.filter((item) => item.userId === userId),
+    groups: groups.filter((group) => group.members.some((member) => member.userId === userId && member.status === "ACTIVE")).map(presentGroup),
+    budgets: budgets.filter((budget) => budget.userId === userId).map((budget) => ({
+      ...budget,
+      currentAmount: currentBudgetAmount(userId, budget.categoryId, budget.referenceMonth),
+    })),
+    cards: mockDatabase.creditCards.filter((card) => card.userId === userId),
+    notifications: mockDatabase.notifications.filter((item) => item.userId === userId),
+    profile,
+    friends: socialFriends(userId),
+    friendRequests: socialRequests(userId),
+    conversations,
+    preferences: preference ? { hidden: preference.hidden, compact: preference.compact } : { hidden: false, compact: false },
+  });
+}
 export async function dashboard(req: Request, res: Response) {
   const userId = authUserId(req);
   const transactions = (await transactionRepository.list()).filter((item) => item.userId === userId);

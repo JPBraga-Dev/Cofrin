@@ -21,7 +21,10 @@ const accounts: Record<string, string> = {
   wallet: "Carteira",
 };
 export const categoryName = (id: string) => categories[id] ?? id;
-export const accountName = (id: string) => accounts[id] ?? id;
+export const accountName = (id: string, actualAccounts?: { id: string; name: string }[], cards: { id: string; name: string }[] = []) =>
+  actualAccounts
+    ? actualAccounts.find((account) => account.id === id)?.name ?? cards.find((card) => card.id === id)?.name ?? "Conta indisponível"
+    : accounts[id] ?? id;
 export const groupLabel = (type: Group["type"]) =>
   ({
     TRIP: "Viagem",

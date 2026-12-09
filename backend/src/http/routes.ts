@@ -24,6 +24,7 @@ api.post("/auth/reset-password", rateLimit("reset-password", 6, 15 * 60_000), h(
 api.get("/profiles/username-availability", rateLimit("username-check", 30, 60_000), optionalAuth, h(c.usernameAvailability));
 
 api.use(requireAuth);
+api.get("/app-state", h(c.getAppState));
 api.get("/preferences", (req, res) => {
   const preference = database.preferences.find((item) => item.id === req.auth!.user.id);
   res.json({ data: preference ? { hidden: preference.hidden, compact: preference.compact } : { hidden: false, compact: false } });

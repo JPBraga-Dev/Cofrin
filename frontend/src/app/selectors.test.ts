@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Budget, CreditCard, Transaction } from "./types";
-import { budgetSpent, cardInvoiceSummary, expenseObligations, groupFundValue, spendingByCategory } from "./selectors";
+import { accountName, budgetSpent, cardInvoiceSummary, expenseObligations, groupFundValue, spendingByCategory } from "./selectors";
 
 const transaction = (overrides: Partial<Transaction>): Transaction => ({
   id: crypto.randomUUID(), userId: "user", type: "EXPENSE", nature: "PERSONAL",
@@ -10,6 +10,13 @@ const transaction = (overrides: Partial<Transaction>): Transaction => ({
 });
 
 describe("dashboard selectors", () => {
+  it("resolves UUID accounts and cards using the account data instead of exposing identifiers", () => {
+    const accounts = [{ id: "38c5df58-a6d1-4478-a854-376968eabf85", name: "Conta principal" }];
+    const cards = [{ id: "8932ec3f-72a3-4a97-8c86-046b27c97bb0", name: "Cartão viagem" }];
+    expect(accountName(accounts[0].id, accounts, cards)).toBe("Conta principal");
+    expect(accountName(cards[0].id, accounts, cards)).toBe("Cartão viagem");
+    expect(accountName("removed-account", accounts, cards)).toBe("Conta indisponível");
+  });
   it("counts only pending or overdue personal expenses as obligations", () => {
     const items = [
       transaction({ id: "expense", status: "PENDING", amount: 100 }),

@@ -106,7 +106,7 @@ function SummaryReveal({
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const { transactions, piggies, groups, budgets, accounts, hidden } =
+  const { transactions, piggies, groups, budgets, accounts, cards, hidden } =
     useAppData();
   const latestMonth =
     [...transactions]
@@ -458,7 +458,7 @@ export function DashboardPage() {
                 <span className="bill-info">
                   <strong>{item.description}</strong>
                   <small>
-                    {accountName(item.accountId)} ·{" "}
+                    {accountName(item.creditCardId ?? item.accountId, accounts, cards)} ·{" "}
                     {item.status === "OVERDUE" ? "Atrasado" : "Pendente"}
                   </small>
                 </span>

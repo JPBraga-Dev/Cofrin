@@ -33,6 +33,20 @@ import type {
 
 const baseUrl = import.meta.env.VITE_API_URL ?? "/api";
 type ApiEnvelope<T> = { data: T; meta?: { total?: number } };
+export type AppState = {
+  transactions: Transaction[];
+  accounts: { id: string; name: string; balance: number }[];
+  piggies: PiggyBank[];
+  groups: Group[];
+  budgets: Budget[];
+  cards: CreditCard[];
+  notifications: Notification[];
+  profile: Profile;
+  friends: Profile[];
+  friendRequests: (FriendRequest & { profile: Profile; direction: "SENT" | "RECEIVED" })[];
+  conversations: ConversationView[];
+  preferences: { hidden: boolean; compact: boolean };
+};
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -67,6 +81,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 const body = (data: unknown) => JSON.stringify(data);
 
 export const api = {
+  getAppState: () => request<AppState>("/app-state"),
   getPreferences: () => request<{ hidden: boolean; compact: boolean }>("/preferences"),
   updatePreferences: (data: Partial<{ hidden: boolean; compact: boolean }>) => request<{ hidden: boolean; compact: boolean }>("/preferences", { method: "PATCH", body: body(data) }),
   authMe: () => request<Profile>("/auth/me"),

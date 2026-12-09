@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "./api";
 import { useAuth } from "./auth";
 import type { Budget, ConversationView, CreditCard, Group, Notification, PiggyBank, Profile, Transaction } from "./types";
@@ -6,6 +6,9 @@ import { AppDataContext, type AppData, type Mutation, type Resource, type Resour
 import { useConversationMessages } from "./messages";
 const replace = <T extends { id: string }>(items: T[], item: T) =>
   items.map((value) => (value.id === item.id ? item : value));
+const resources: Resource[] = ["transactions", "piggies", "groups", "budgets", "cards", "notifications", "social"];
+const allResourceStatus = (status: ResourceStatus["status"], error: string | null = null) =>
+  Object.fromEntries(resources.map((resource) => [resource, { status, error }])) as Record<Resource, ResourceStatus>;
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const { refreshIdentity } = useAuth();
@@ -38,45 +41,45 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   >({});
   const [hidden, setHiddenState] = useState(true);
   const [compact, setCompactState] = useState(false);
+  const snapshotRequest = useRef<Promise<void> | null>(null);
   const setHidden = useCallback((value: boolean) => {
     void api.updatePreferences({ hidden: value }).then((saved) => setHiddenState(saved.hidden)).catch(() => setToast("Não foi possível salvar a preferência. Tente novamente."));
   }, []);
   const setCompact = useCallback((value: boolean) => {
     void api.updatePreferences({ compact: value }).then((saved) => setCompactState(saved.compact)).catch(() => setToast("Não foi possível salvar a preferência. Tente novamente."));
   }, []);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(() => {
+    if (snapshotRequest.current) return snapshotRequest.current;
     setError(null);
-    const load = async <T,>(resource: Resource, request: () => Promise<T>, assign: (value: T) => void) => {
-      setResourceStatus((current) => ({ ...current, [resource]: { status: "loading", error: null } }));
+    setResourceStatus(allResourceStatus("loading"));
+    const request = (async () => {
       try {
-        assign(await request());
-        setResourceStatus((current) => ({ ...current, [resource]: { status: "ready", error: null } }));
-        return true;
+        const saved = await api.getAppState();
+        setTransactions(saved.transactions);
+        setAccounts(saved.accounts);
+        setPiggies(saved.piggies);
+        setGroups(saved.groups);
+        setBudgets(saved.budgets);
+        setCards(saved.cards);
+        setNotifications(saved.notifications);
+        setProfile(saved.profile);
+        setFriends(saved.friends);
+        setFriendRequests(saved.friendRequests);
+        setConversations(saved.conversations);
+        setHiddenState(saved.preferences.hidden);
+        setCompactState(saved.preferences.compact);
+        setResourceStatus(allResourceStatus("ready"));
       } catch (cause) {
-        const message = cause instanceof Error ? cause.message : "Não foi possível carregar este conteúdo.";
-        setResourceStatus((current) => ({ ...current, [resource]: { status: "error", error: message } }));
-        return false;
+        const message = cause instanceof Error ? cause.message : "Não foi possível carregar os dados do cofrin.";
+        setError(message);
+        setResourceStatus(allResourceStatus("error", message));
+      } finally {
+        setLoading(false);
+        snapshotRequest.current = null;
       }
-    };
-    try {
-      const results = await Promise.all([
-        load("social", api.getPreferences, (saved) => { setHiddenState(saved.hidden); setCompactState(saved.compact); }),
-        load("transactions", api.listTransactions, setTransactions),
-        load("transactions", api.listAccounts, setAccounts),
-        load("piggies", api.listPiggyBanks, setPiggies),
-        load("groups", api.listGroups, setGroups),
-        load("budgets", api.listBudgets, setBudgets),
-        load("cards", api.listCreditCards, setCards),
-        load("notifications", api.listNotifications, setNotifications),
-        load("social", api.getMyProfile, setProfile),
-        load("social", api.listFriends, setFriends),
-        load("social", api.listFriendRequests, setFriendRequests),
-        load("social", api.listConversations, setConversations),
-      ]);
-      if (!results.some(Boolean)) setError("Não foi possível carregar os dados do cofrin.");
-    } finally {
-      setLoading(false);
-    }
+    })();
+    snapshotRequest.current = request;
+    return request;
   }, []);
   useEffect(() => {
     void refresh();
@@ -111,13 +114,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return group;
   }, []);
   const refreshSocial = useCallback(async () => {
-    const [nextProfile, nextFriends, nextRequests, nextConversations, nextGroups] = await Promise.all([api.getMyProfile(), api.listFriends(), api.listFriendRequests(), api.listConversations(), api.listGroups()]);
-    setProfile(nextProfile);
-    setFriends(nextFriends);
-    setFriendRequests(nextRequests);
-    setConversations(nextConversations);
-    setGroups(nextGroups);
-  }, []);
+    // A snapshot started before the mutation cannot confirm its new state.
+    if (snapshotRequest.current) await snapshotRequest.current;
+    await refresh();
+  }, [refresh]);
   const value = useMemo<AppData>(
     () => ({
       transactions,
